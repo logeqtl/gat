@@ -234,7 +234,7 @@ $("#registerForm").addEventListener("submit", async (event) => {
       password: password,
       options: {
         emailRedirectTo: redirectTo,
-        data: { username: username, phone: phone }
+        data: { username: username.toLowerCase(), phone: phone }
       }
     });
     if (error) throw error;
