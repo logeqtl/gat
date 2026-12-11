@@ -468,6 +468,127 @@ runSheetsReadButton.addEventListener("click", async () => {
   }
 });
 
+
+let materialsLoadSequence = 0;
+
+async function loadMaterialsTable() {
+  const sequence = ++materialsLoadSequence;
+  const status = document.getElementById("materialsStatus");
+  const count = document.getElementById("materialsCount");
+  const scroll = document.getElementById("materialsTableScroll");
+  const table = document.getElementById("materialsTable");
+  const footnote = document.getElementById("materialsFootnote");
+  const refresh = document.getElementById("materialsRefresh");
+  if (!status || !count || !scroll || !table) return;
+
+  status.hidden = false;
+  status.className = "materials-status";
+  status.textContent = "Consultando a aba GAT no Google Sheets...";
+  count.textContent = "Atualizando...";
+  scroll.hidden = true;
+  footnote.hidden = true;
+  table.replaceChildren();
+  if (refresh) refresh.disabled = true;
+
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || !session.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
+
+    let startRow = 2;
+    let pageCount = 0;
+    let headers = [];
+    const records = [];
+    let hasMore = false;
+
+    while (pageCount < 20) {
+      const response = await fetch(SUPABASE_URL + "/functions/v1/sheets-api", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + session.access_token
+        },
+        body: JSON.stringify({
+          action: "read",
+          sheet_name: "GAT",
+          start_row: startRow,
+          page_size: 500
+        })
+      });
+
+      let result = {};
+      try { result = await response.json(); } catch { /* resposta sem JSON */ }
+      if (!response.ok) throw new Error(result.message || "Não foi possível ler a aba GAT.");
+
+      if (!headers.length) headers = Array.isArray(result.headers) ? result.headers : [];
+      const pageRecords = Array.isArray(result.records) ? result.records : [];
+      pageRecords.forEach((record) => {
+        if (headers.some((name) => String(record[name] ?? "").trim() !== "")) records.push(record);
+      });
+
+      pageCount += 1;
+      if (!result.next_start_row) {
+        hasMore = false;
+        break;
+      }
+      startRow = Number(result.next_start_row);
+      hasMore = pageCount >= 20;
+    }
+
+    if (sequence !== materialsLoadSequence) return;
+
+    const thead = document.createElement("thead");
+    const headingRow = document.createElement("tr");
+    headers.forEach((name) => {
+      const th = document.createElement("th");
+      th.textContent = name;
+      th.title = name;
+      headingRow.appendChild(th);
+    });
+    thead.appendChild(headingRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    const fragment = document.createDocumentFragment();
+    records.forEach((record) => {
+      const row = document.createElement("tr");
+      headers.forEach((name) => {
+        const cell = document.createElement("td");
+        const value = record[name];
+        cell.textContent = value === null || value === undefined ? "" : String(value);
+        if (cell.textContent) cell.title = cell.textContent;
+        row.appendChild(cell);
+      });
+      fragment.appendChild(row);
+    });
+    tbody.appendChild(fragment);
+    table.appendChild(tbody);
+
+    scroll.hidden = false;
+    count.textContent = records.length.toLocaleString("pt-BR") + " REGISTROS";
+    status.className = "materials-status success";
+    status.textContent = records.length
+      ? "Dados carregados diretamente da aba GAT. A tabela está em modo de consulta."
+      : "A aba GAT ainda não possui registros preenchidos abaixo do cabeçalho.";
+    footnote.textContent = "Atualizado em " + new Date().toLocaleString("pt-BR") +
+      (hasMore ? " · Exibindo os primeiros 10.000 registros. Há mais linhas disponíveis na planilha." : "") +
+      " · " + headers.length + " colunas identificadas pelo nome do cabeçalho.";
+    footnote.hidden = false;
+  } catch (error) {
+    if (sequence !== materialsLoadSequence) return;
+    status.className = "materials-status error";
+    status.textContent = error.message || "Falha ao carregar os dados da aba GAT.";
+    count.textContent = "FALHA NA CONSULTA";
+  } finally {
+    if (sequence === materialsLoadSequence && refresh) refresh.disabled = false;
+  }
+}
+
+document.addEventListener("gat:load-materials", loadMaterialsTable);
+document.addEventListener("click", (event) => {
+  if (event.target.closest("#materialsRefresh")) loadMaterialsTable();
+});
+
 async function notifyUserApproval(userId, status) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session || !session.access_token) throw new Error("Sua sessão administrativa expirou.");
