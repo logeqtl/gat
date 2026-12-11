@@ -54,6 +54,10 @@ function showRegister() {
 
 function setBusy(button, busy, busyText, normalText) {
   button.disabled = busy;
+  if (button.id === "loginButton") {
+    button.setAttribute("aria-busy", busy ? "true" : "false");
+    return;
+  }
   button.textContent = busy ? busyText : normalText;
 }
 
