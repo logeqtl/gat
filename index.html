@@ -420,6 +420,35 @@
   .auth-primary.login-icon-only:hover{background:transparent;box-shadow:none;transform:scale(1.06);filter:none}
   .auth-primary.login-icon-only:disabled{background:transparent;opacity:.65;transform:none;cursor:wait}
   .auth-primary.login-icon-only:focus-visible{outline:2px solid #4385d6;outline-offset:4px}
+
+  /* ===== MATERIAIS · tabela Google Sheets ===== */
+  .materials-panel{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .materials-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .materials-source{display:flex;flex-direction:column;gap:3px}
+  .materials-source strong{font-size:11px;letter-spacing:1.4px;color:var(--ink-2)}
+  .materials-source span{font-size:11px;color:var(--ink-3)}
+  .materials-refresh{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:.16s;flex:0 0 38px}
+  .materials-refresh:hover{background:var(--sap-soft);color:var(--sap);border-color:#c8dafa}
+  .materials-refresh:disabled{opacity:.45;cursor:wait}
+  .materials-refresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .materials-status{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#f8fafc;color:var(--ink-2);font-size:12px}
+  .materials-status.error{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+  .materials-status.success{background:#ecfdf5;border-color:#bbf7d0;color:#166534}
+  .materials-table-scroll{width:100%;height:calc(100vh - 250px);min-height:260px;max-height:690px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;overscroll-behavior:contain}
+  .materials-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;color:#273449}
+  .materials-table th{position:sticky;top:0;z-index:2;padding:10px 12px;background:#e7eef7;color:#1f3654;text-align:left;font-size:10px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #cbd7e5;border-right:1px solid #d8e1ec}
+  .materials-table td{padding:8px 12px;border-bottom:1px solid #e8edf3;border-right:1px solid #edf1f5;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;background:#fff}
+  .materials-table tbody tr:nth-child(even) td{background:#f8fafc}
+  .materials-table tbody tr:hover td{background:#eef5ff}
+  .materials-table th:last-child,.materials-table td:last-child{border-right:0}
+  .materials-table tbody tr:last-child td{border-bottom:0}
+  .materials-footnote{font-size:10px;color:var(--ink-3);padding:0 2px}
+  @media(max-width:760px){
+    .materials-table-scroll{height:58vh;min-height:220px;max-height:58vh}
+    .materials-table th{padding:9px 10px}
+    .materials-table td{padding:8px 10px}
+  }
+
 </style>
 </head>
 <body>
@@ -452,6 +481,11 @@
 <symbol id="gat-login" viewBox="0 0 64 64"><path d="M11 7h28v50H11z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M25 32h32M46 21l11 11-11 11" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="32" r="2.5" fill="var(--ill-paper,#F7F8FA)"/></symbol>
 <symbol id="gat-eye" viewBox="0 0 64 64"><path d="M5 32s10-18 27-18 27 18 27 18-10 18-27 18S5 32 5 32Z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="var(--ill-stroke,#17213F)"/></symbol>
 <symbol id="gat-clock" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M32 17v16l12 8" fill="none" stroke="var(--ill-fill,#9DA2AE)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-materials" viewBox="0 0 64 64">
+  <rect x="6" y="6" width="52" height="52" rx="9" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="5"/>
+  <path d="m15 21 4.5 4.5L27 17M15 40l4.5 4.5L27 36" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33 22h16M33 41h16" fill="none" stroke="var(--ill-paper,#F7F8FA)" stroke-width="5" stroke-linecap="round"/>
+</symbol>
 </defs>
 </svg>
 <section class="auth-screen" id="authScreen" aria-label="Acesso à plataforma GAT">
@@ -519,28 +553,9 @@
     <span class="tip">Central</span>
   </div>
 
-  <div class="dock-item" data-target="mi01" title="MI01 · Inventário">
-    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-inventory"/></svg>
-    <div class="dock-fly">
-      <div class="dock-fly-panel">
-        <div class="df-tile" data-sub="mi01-create" title="Criar documento de inventário">
-          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-create"/></svg>
-          <span>Criar</span>
-        </div>
-        <div class="df-tile" data-sub="mi01-change" title="Modificar documento">
-          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-edit"/></svg>
-          <span>Modificar</span>
-        </div>
-        <div class="df-tile" data-sub="mi04" title="Lançar contagem · MI04">
-          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-checklist"/></svg>
-          <span>Contagem</span>
-        </div>
-        <div class="df-tile" data-sub="mi21" title="Exibir documento · MI21">
-          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-view"/></svg>
-          <span>Exibir</span>
-        </div>
-      </div>
-    </div>
+  <div class="dock-item" data-target="mi01" title="MATERIAIS">
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-materials"/></svg>
+    <span class="tip">MATERIAIS</span>
   </div>
 
   <div class="dock-item" data-target="mb52" title="MB52 · Estoque">
@@ -666,15 +681,10 @@
       </div>
 
       <div class="cf-card active" data-pos="0" data-id="mi01">
-        <div class="cf-code">MI01 · INVENTÁRIO</div><div class="cf-title">Criar Documento</div>
-        <div class="cf-desc">Preparação dos dados para o SAP Fiori. Lançamento físico com 187 itens catalogados.</div>
-        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-inventory"/></svg></div>
-        <div class="cf-subs">
-          <div class="cf-sub" data-sub="mi01-create"><div class="cs-ico"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-create"/></svg></div><div class="cs-txt"><b>Criar documento</b><span>Novo inventário</span></div><div class="cs-arrow">→</div></div>
-          <div class="cf-sub" data-sub="mi01-change"><div class="cs-ico"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-edit"/></svg></div><div class="cs-txt"><b>Modificar</b><span>Editar documento existente</span></div><div class="cs-arrow">→</div></div>
-          <div class="cf-sub" data-sub="mi04"><div class="cs-ico"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-checklist"/></svg></div><div class="cs-txt"><b>Lançar contagem</b><span>MI04 · efetivar</span></div><div class="cs-arrow">→</div></div>
-          <div class="cf-sub" data-sub="mi21"><div class="cs-ico"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-view"/></svg></div><div class="cs-txt"><b>Exibir documento</b><span>MI21 · consulta</span></div><div class="cs-arrow">→</div></div>
-        </div>
+        <div class="cf-code">MATERIAIS · BASE OPERACIONAL</div>
+        <div class="cf-title">MATERIAIS</div>
+        <div class="cf-desc">Consulta dos registros de materiais da base GAT, com dados atualizados diretamente da planilha online.</div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-materials"/></svg></div>
         <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
         <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
       </div>
@@ -730,8 +740,8 @@
 <aside class="mega" id="mega">
   <div class="mega-head">
     <div>
-      <div class="mh-code" id="mCode">MI01 · CRIAR DOCUMENTO</div>
-      <h2 id="mTitle">Criar Documento de Inventário</h2>
+      <div class="mh-code" id="mCode">MATERIAIS · BASE GAT</div>
+      <h2 id="mTitle">MATERIAIS</h2>
       <div class="mh-desc" id="mDesc">Preparação dos dados para o SAP Fiori · Lançamento físico com 187 itens catalogados.</div>
     </div>
     <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
@@ -770,7 +780,10 @@ function prev(){current=(current-1+cards.length)%cards.length;render()}
 function next(){current=(current+1)%cards.length;render()}
 document.querySelectorAll('.cf-arrow.prev').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();prev()}));
 document.querySelectorAll('.cf-arrow.next').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();next()}));
-cards.forEach((c,i)=>c.addEventListener('click',()=>{if(i!==current){current=i;render()}}));
+cards.forEach((c,i)=>c.addEventListener('click',()=>{
+  if(i!==current){current=i;render()}
+  if(c.dataset.id==='mi01')openMega('mi01');
+}));
 document.querySelectorAll('.cf-sub').forEach(s=>s.addEventListener('click',e=>{e.stopPropagation();openMega(s.dataset.sub)}));
 
 // Dock: abre no hover, recolhe ao sair
@@ -832,7 +845,29 @@ const megaData={
 'migo-display':{code:'MIGO · EXIBIR',title:'Exibir Documento',desc:'Consulta de documento de movimentação.',render:()=>`<div class="mega-block"><h4>Documento</h4><div class="field"><b>Documento material</b><span>5001234567</span></div><div class="field"><b>Exercício</b><span>2026</span></div><div class="field"><b>Status</b><span><span class="badge ok">Completo</span></span></div></div>`},
 'zmm-info':{code:'ZMM · CUSTOM',title:'Sobre o Módulo',desc:'Módulo reservado para aplicações customizadas.',render:()=>`<div class="mega-block"><h4>Informações</h4><div class="field"><b>Propósito</b><span>Receber novas aplicações</span></div><div class="field"><b>Status</b><span><span class="badge info">Reservado</span></span></div><div class="field"><b>Navegação</b><span>Pré-configurada</span></div></div>`},
 'zmm-status':{code:'ZMM · STATUS',title:'Status de Implementação',desc:'Acompanhamento do módulo reservado.',render:()=>`<div class="mega-block"><h4>Progresso</h4><div class="field"><b>Estrutura</b><span><span class="badge ok">Pronta</span></span></div><div class="field"><b>Aplicações</b><span>A definir</span></div><div class="field"><b>Previsão</b><span>—</span></div></div>`},
-'mi01':{code:'MI01 · INVENTÁRIO',title:'Inventário e Lançamento de Materiais',desc:'Página principal do módulo MI01. Use os submenus no card ativo do carrossel para acessar as operações.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Documentos</div><div class="ms-val">01</div><div class="ms-sub">Criados</div></div><div class="mega-stat"><div class="ms-label">Itens</div><div class="ms-val">187</div><div class="ms-sub">Na planilha</div></div><div class="mega-stat"><div class="ms-label">Status</div><div class="ms-val" style="color:var(--ok)">Pronto</div><div class="ms-sub">Para teste</div></div></div><div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Criar documento</b><span>MI01</span></div><div class="field"><b>Modificar</b><span>MI01</span></div><div class="field"><b>Lançar contagem</b><span>MI04</span></div><div class="field"><b>Exibir documento</b><span>MI21</span></div></div>`},
+'mi01':{
+  code:'MATERIAIS · BASE GAT',
+  title:'MATERIAIS',
+  desc:'Consulta dos dados da aba GAT. A tabela utiliza os cabeçalhos atuais da planilha e permite rolagem nos dois sentidos.',
+  render:()=>`
+    <section class="materials-panel">
+      <div class="materials-toolbar">
+        <div class="materials-source">
+          <strong>PLANILHA GAT</strong>
+          <span id="materialsCount">Preparando consulta...</span>
+        </div>
+        <button class="materials-refresh" id="materialsRefresh" type="button" title="Atualizar dados" aria-label="Atualizar dados">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg>
+        </button>
+      </div>
+      <div class="materials-status" id="materialsStatus" role="status">Carregando dados da planilha...</div>
+      <div class="materials-table-scroll" id="materialsTableScroll" hidden>
+        <table class="materials-table" id="materialsTable"></table>
+      </div>
+      <div class="materials-footnote" id="materialsFootnote" hidden></div>
+    </section>`
+},
+
 'mb52':{code:'MB52 · ESTOQUE',title:'Consulta de Estoque por Material e Depósito',desc:'Página principal do módulo MB52.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Materiais</div><div class="ms-val">1.248</div><div class="ms-sub">Com saldo</div></div><div class="mega-stat"><div class="ms-label">Valor total</div><div class="ms-val">R$ 2.4M</div><div class="ms-sub">Estoque atual</div></div><div class="mega-stat"><div class="ms-label">Centros</div><div class="ms-val">04</div><div class="ms-sub">Ativos</div></div></div><div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Lista de estoques</b><span>Consulta completa</span></div><div class="field"><b>Valores em estoque</b><span>Visão financeira</span></div><div class="field"><b>Exportar Excel</b><span>Download</span></div></div>`},
 'cn52n':{code:'CN52N · RESERVAS',title:'Análise de Reservas e Necessidades',desc:'Página principal do módulo CN52N.',render:()=>`<div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Análise por PEP</b><span>Visão consolidada</span></div><div class="field"><b>Reservas por material</b><span>Agrupamento</span></div><div class="field"><b>Baixar reservas</b><span>Quitamento</span></div></div>`},
 'migo':{code:'MIGO · MOVIMENTAÇÃO',title:'Movimentação e Registro de Materiais',desc:'Página principal do módulo MIGO.',render:()=>`<div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Entrada de material</b><span>Recebimento</span></div><div class="field"><b>Saída de material</b><span>Baixa</span></div><div class="field"><b>Transferência</b><span>Entre depósitos</span></div><div class="field"><b>Exibir documento</b><span>Consulta</span></div></div>`},
@@ -847,13 +882,14 @@ const megaData={
 'database-intercompany':{code:'BASE DE DADOS · INTERCOMPANY',title:'INTERCOMPANY',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>INTERCOMPANY</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de intercompany. As funcionalidades serão adicionadas posteriormente.</p></div>`},
 'cfg':{code:'SISTEMA · CONFIGURAÇÕES',title:'Ambiente e Preferências',desc:'Estrutura do ambiente local.',render:()=>`<div class="mega-block"><h4>Ambiente SAP</h4><div class="field"><b>IDI</b><span>PRD · Produção</span></div><div class="field"><b>Idioma</b><span>PT</span></div><div class="field"><b>Base de dados</b><span>Local · SQLite</span></div><div class="field"><b>Motor</b><span>SAP GUI / RFC</span></div></div><div class="mega-block"><h4>Observação</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Esta tela é ilustrativa. Nenhuma configuração é salva neste protótipo.</p></div>`},
 'help':{code:'AJUDA · NAVEGAÇÃO',title:'Como Navegar',desc:'Guia rápido da Central SAP.',render:()=>`<div class="mega-block"><h4>Navegação</h4><div class="field"><b>Menu lateral</b><span>Passe o mouse na alça à esquerda</span></div><div class="field"><b>Submenus</b><span>Passe o mouse sobre um item do menu</span></div><div class="field"><b>Carrossel</b><span>Setas na base de cada card</span></div><div class="field"><b>Teclado</b><span>← → navegar · ESC fechar</span></div></div><div class="mega-block"><h4>Observação</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Esta proposta não executa operações SAP. É um protótipo visual.</p></div>`},
-'home':{code:'CENTRAL · VISÃO GERAL',title:'Central de Operações',desc:'Visão consolidada dos módulos SAP cadastrados.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Módulos</div><div class="ms-val">05</div><div class="ms-sub">Cadastrados</div></div><div class="mega-stat"><div class="ms-label">Execuções hoje</div><div class="ms-val">00</div><div class="ms-sub">Nenhuma</div></div><div class="mega-stat"><div class="ms-label">Tempo economizado</div><div class="ms-val">—</div><div class="ms-sub">Aguardando dados</div></div></div><div class="mega-block"><h4>Módulos disponíveis</h4><div class="field"><b>MI01 · Inventário</b><span><span class="badge ok">Pronto p/ teste</span></span></div><div class="field"><b>MB52 · Estoque</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>CN52N · Reservas</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>MIGO · Movimentação</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>ZMM · Custom</b><span><span class="badge info">Reservado</span></span></div></div>`}
+'home':{code:'CENTRAL · VISÃO GERAL',title:'Central de Operações',desc:'Visão consolidada dos módulos SAP cadastrados.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Módulos</div><div class="ms-val">05</div><div class="ms-sub">Cadastrados</div></div><div class="mega-stat"><div class="ms-label">Execuções hoje</div><div class="ms-val">00</div><div class="ms-sub">Nenhuma</div></div><div class="mega-stat"><div class="ms-label">Tempo economizado</div><div class="ms-val">—</div><div class="ms-sub">Aguardando dados</div></div></div><div class="mega-block"><h4>Módulos disponíveis</h4><div class="field"><b>MATERIAIS</b><span><span class="badge ok">Pronto p/ teste</span></span></div><div class="field"><b>MB52 · Estoque</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>CN52N · Reservas</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>MIGO · Movimentação</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>ZMM · Custom</b><span><span class="badge info">Reservado</span></span></div></div>`}
 };
 
 function openMega(key){
   const d=megaData[key];if(!d)return;
   mCode.textContent=d.code;mTitle.textContent=d.title;mDesc.textContent=d.desc;mBody.innerHTML=d.render();
   mega.classList.add('show');megaBackdrop.classList.add('show');
+  if(key==='mi01')document.dispatchEvent(new CustomEvent('gat:load-materials'));
 }
 function closeMega(){mega.classList.remove('show');megaBackdrop.classList.remove('show')}
 document.getElementById('megaClose').addEventListener('click',closeMega);
@@ -865,6 +901,6 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
-<script type="module" src="./auth.js?v=20261211-5"></script>
+<script type="module" src="./auth.js?v=20261211-6"></script>
 </body>
 </html>
