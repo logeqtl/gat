@@ -236,7 +236,7 @@ Deno.serve(async (request: Request) => {
     if (action === "inspect") {
       if (profile.role !== "admin") return reply({ message: "Somente o administrador pode inspecionar a estrutura completa." }, 403);
 
-      const ranges = sheets.map((sheet: any) => quoteSheet(sheet.properties.title) + "!1:1");
+      const ranges = sheets.map((sheet: any) => quoteSheet(sheet.properties.title) + "!A1:ZZ1");
       let valueRanges: any[] = [];
       if (ranges.length) {
         const query = new URLSearchParams({ majorDimension: "ROWS", valueRenderOption: "FORMATTED_VALUE" });
