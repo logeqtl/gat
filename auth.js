@@ -580,6 +580,12 @@ function applyMaterialsFilters() {
     : materialsCurrentRecords.length.toLocaleString("pt-BR") + " REGISTROS";
 
   if (clearButton) clearButton.hidden = !globalQuery;
+
+  table.querySelectorAll(".materials-column-filter-wrap").forEach((wrapper) => {
+    const input = wrapper.querySelector(".materials-column-filter");
+    const clear = wrapper.querySelector(".materials-column-filter-clear");
+    if (clear) clear.hidden = !input?.value;
+  });
 }
 
 function renderMaterialsTable(headers, records) {
@@ -622,7 +628,19 @@ function renderMaterialsTable(headers, records) {
     input.setAttribute("aria-label", "Filtrar coluna " + name);
     input.dataset.headerKey = normalizeMaterialsSearch(name);
     input.value = materialsFilterState.columns[input.dataset.headerKey] || "";
-    th.appendChild(input);
+
+    const filterWrap = document.createElement("div");
+    filterWrap.className = "materials-column-filter-wrap";
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.className = "materials-column-filter-clear";
+    clearButton.textContent = "×";
+    clearButton.title = "Limpar filtro";
+    clearButton.setAttribute("aria-label", "Limpar filtro da coluna " + name);
+    clearButton.hidden = !input.value;
+
+    filterWrap.append(input, clearButton);
+    th.appendChild(filterWrap);
     filterRow.appendChild(th);
   });
   thead.appendChild(filterRow);
@@ -721,6 +739,19 @@ document.addEventListener("click", (event) => {
       button.setAttribute("aria-expanded", row.hidden ? "false" : "true");
       button.title = row.hidden ? "Exibir filtros" : "Ocultar filtros";
       button.setAttribute("aria-label", row.hidden ? "Exibir filtros" : "Ocultar filtros");
+    }
+    return;
+  }
+  const columnClearButton = target.closest?.(".materials-column-filter-clear");
+  if (columnClearButton) {
+    const wrapper = columnClearButton.closest(".materials-column-filter-wrap");
+    const input = wrapper?.querySelector(".materials-column-filter");
+    if (input) {
+      input.value = "";
+      materialsFilterState.columns[input.dataset.headerKey] = "";
+      saveMaterialsFilterState();
+      applyMaterialsFilters();
+      input.focus();
     }
     return;
   }
