@@ -379,6 +379,7 @@
   .sheets-test-button{border-color:#c7d9ee;background:#f8fbff;color:#244f7d}
   #sheetsTestModal.is-open{display:grid!important}
 
+  .sheets-read-select{margin-top:10px;margin-bottom:0}
   .sheets-read-button{margin-top:10px;background:linear-gradient(135deg,#334155,#64748b);box-shadow:0 7px 16px rgba(15,23,42,.12)}
   .sheets-read-output{margin-top:14px;max-height:52vh;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
   .sheets-read-summary{padding:11px 13px;font-size:11px;color:#475569;border-bottom:1px solid #e2e8f0;background:#f8fafc}
@@ -695,6 +696,7 @@
     <div class="admin-dialog-body">
       <div id="sheetsTestMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
       <button class="auth-primary" id="runSheetsTest" type="button">TESTAR CONEXÃO</button>
+      <select class="auth-input sheets-read-select" id="sheetsReadSheet" aria-label="Selecionar aba para leitura" hidden></select>
       <button class="auth-primary sheets-read-button" id="runSheetsRead" type="button" hidden>LER DADOS DA ABA</button>
       <pre class="sheets-test-output" id="sheetsTestOutput" hidden></pre>
       <div class="sheets-read-output" id="sheetsReadOutput" hidden></div>
@@ -805,6 +807,6 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
-<script type="module" src="./auth.js?v=20261211-3"></script>
+<script type="module" src="./auth.js?v=20261211-4"></script>
 </body>
 </html>
