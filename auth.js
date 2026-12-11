@@ -471,21 +471,187 @@ runSheetsReadButton.addEventListener("click", async () => {
 
 let materialsLoadSequence = 0;
 
-async function loadMaterialsTable() {
+
+const MATERIALS_FILTER_STORAGE_KEY = "gat.materials.filters.v1";
+const MATERIALS_CACHE_TTL = 120000;
+let materialsDataCache = null;
+let materialsCacheAt = 0;
+let materialsCurrentHeaders = [];
+let materialsCurrentRecords = [];
+let materialsFilterState = readMaterialsFilterState();
+
+function readMaterialsFilterState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MATERIALS_FILTER_STORAGE_KEY) || "{}");
+    return {
+      global: String(saved.global || ""),
+      columns: saved.columns && typeof saved.columns === "object" ? saved.columns : {}
+    };
+  } catch {
+    return { global: "", columns: {} };
+  }
+}
+
+function saveMaterialsFilterState() {
+  try {
+    localStorage.setItem(MATERIALS_FILTER_STORAGE_KEY, JSON.stringify(materialsFilterState));
+  } catch {
+    // A tabela continua funcional mesmo se o navegador bloquear o armazenamento local.
+  }
+}
+
+function normalizeMaterialsSearch(value) {
+  return String(value ?? "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("pt-BR");
+}
+
+function formatMaterialsCell(value) {
+  if (value === null || value === undefined) return "";
+  return typeof value === "number"
+    ? value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
+    : String(value);
+}
+
+function applyMaterialsFilters() {
+  const table = document.getElementById("materialsTable");
+  const count = document.getElementById("materialsCount");
+  const searchInput = document.getElementById("materialsGlobalSearchInput");
+  const clearButton = document.getElementById("materialsGlobalSearchClear");
+  if (!table || !count) return;
+
+  const globalQuery = normalizeMaterialsSearch(searchInput?.value || materialsFilterState.global);
+  const columnQueries = {};
+  materialsCurrentHeaders.forEach((header) => {
+    const key = normalizeMaterialsSearch(header);
+    columnQueries[key] = normalizeMaterialsSearch(materialsFilterState.columns[key] || "");
+  });
+
+  const filtered = materialsCurrentRecords.filter((record) => {
+    if (globalQuery) {
+      const searchable = materialsCurrentHeaders
+        .map((header) => normalizeMaterialsSearch(record[header]))
+        .join(" ");
+      if (!searchable.includes(globalQuery)) return false;
+    }
+    return materialsCurrentHeaders.every((header) => {
+      const query = columnQueries[normalizeMaterialsSearch(header)];
+      return !query || normalizeMaterialsSearch(record[header]).includes(query);
+    });
+  });
+
+  const tbody = table.tBodies[0];
+  if (!tbody) return;
+  tbody.replaceChildren();
+
+  const fragment = document.createDocumentFragment();
+  if (!filtered.length) {
+    const row = document.createElement("tr");
+    row.className = "materials-filter-empty";
+    const cell = document.createElement("td");
+    cell.colSpan = Math.max(materialsCurrentHeaders.length, 1);
+    cell.textContent = materialsCurrentRecords.length
+      ? "Nenhum registro corresponde aos filtros aplicados."
+      : "Nenhum registro encontrado.";
+    row.appendChild(cell);
+    fragment.appendChild(row);
+  } else {
+    filtered.forEach((record) => {
+      const row = document.createElement("tr");
+      materialsCurrentHeaders.forEach((header) => {
+        const cell = document.createElement("td");
+        cell.textContent = formatMaterialsCell(record[header]);
+        if (cell.textContent) cell.title = cell.textContent;
+        row.appendChild(cell);
+      });
+      fragment.appendChild(row);
+    });
+  }
+  tbody.appendChild(fragment);
+
+  const hasFilters = Boolean(globalQuery) ||
+    Object.values(columnQueries).some((value) => Boolean(value));
+  count.textContent = hasFilters
+    ? filtered.length.toLocaleString("pt-BR") + " DE " + materialsCurrentRecords.length.toLocaleString("pt-BR") + " REGISTROS"
+    : materialsCurrentRecords.length.toLocaleString("pt-BR") + " REGISTROS";
+
+  if (clearButton) clearButton.hidden = !globalQuery;
+}
+
+function renderMaterialsTable(headers, records) {
+  const scroll = document.getElementById("materialsTableScroll");
+  const table = document.getElementById("materialsTable");
+  const status = document.getElementById("materialsStatus");
+  const searchInput = document.getElementById("materialsGlobalSearchInput");
+  const clearButton = document.getElementById("materialsGlobalSearchClear");
+  if (!scroll || !table) return;
+
+  materialsCurrentHeaders = headers.slice();
+  materialsCurrentRecords = records.slice();
+  materialsFilterState = readMaterialsFilterState();
+
+  if (searchInput) searchInput.value = materialsFilterState.global;
+  if (clearButton) clearButton.hidden = !materialsFilterState.global;
+
+  table.replaceChildren();
+  const thead = document.createElement("thead");
+  const headingRow = document.createElement("tr");
+  materialsCurrentHeaders.forEach((name) => {
+    const th = document.createElement("th");
+    th.textContent = name;
+    th.title = name;
+    headingRow.appendChild(th);
+  });
+  thead.appendChild(headingRow);
+
+  const filterRow = document.createElement("tr");
+  filterRow.className = "filter-row";
+  materialsCurrentHeaders.forEach((name) => {
+    const th = document.createElement("th");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "materials-column-filter";
+    input.autocomplete = "off";
+    input.placeholder = "Filtrar";
+    input.setAttribute("aria-label", "Filtrar coluna " + name);
+    input.dataset.headerKey = normalizeMaterialsSearch(name);
+    input.value = materialsFilterState.columns[input.dataset.headerKey] || "";
+    th.appendChild(input);
+    filterRow.appendChild(th);
+  });
+  thead.appendChild(filterRow);
+  table.appendChild(thead);
+  table.appendChild(document.createElement("tbody"));
+
+  scroll.hidden = false;
+  if (status) status.hidden = true;
+  applyMaterialsFilters();
+}
+
+async function loadMaterialsTable(forceRefresh = false) {
   const sequence = ++materialsLoadSequence;
   const status = document.getElementById("materialsStatus");
   const count = document.getElementById("materialsCount");
   const scroll = document.getElementById("materialsTableScroll");
-  const table = document.getElementById("materialsTable");
   const refresh = document.getElementById("materialsRefresh");
-  if (!status || !count || !scroll || !table) return;
+  if (!status || !count || !scroll) return;
+
+  if (!forceRefresh && materialsDataCache && Date.now() - materialsCacheAt < MATERIALS_CACHE_TTL) {
+    status.hidden = true;
+    renderMaterialsTable(materialsDataCache.headers, materialsDataCache.records);
+    if (refresh) refresh.disabled = false;
+    return;
+  }
 
   status.hidden = true;
   status.className = "materials-status";
   status.textContent = "";
   count.textContent = "CARREGANDO...";
   scroll.hidden = true;
-  table.replaceChildren();
+  const table = document.getElementById("materialsTable");
+  if (table) table.replaceChildren();
   if (refresh) refresh.disabled = true;
 
   try {
@@ -505,46 +671,13 @@ async function loadMaterialsTable() {
     let result = {};
     try { result = await response.json(); } catch { /* resposta sem JSON */ }
     if (!response.ok) throw new Error(result.message || "Não foi possível carregar os dados e calcular as regras.");
-
     if (sequence !== materialsLoadSequence) return;
 
     const headers = Array.isArray(result.headers) ? result.headers : [];
     const records = Array.isArray(result.records) ? result.records : [];
-
-    const thead = document.createElement("thead");
-    const headingRow = document.createElement("tr");
-    headers.forEach((name) => {
-      const th = document.createElement("th");
-      th.textContent = name;
-      th.title = name;
-      headingRow.appendChild(th);
-    });
-    thead.appendChild(headingRow);
-    table.appendChild(thead);
-
-    const tbody = document.createElement("tbody");
-    const fragment = document.createDocumentFragment();
-    records.forEach((record) => {
-      const row = document.createElement("tr");
-      headers.forEach((name) => {
-        const cell = document.createElement("td");
-        const value = record[name];
-        cell.textContent = value === null || value === undefined ? "" : (
-          typeof value === "number"
-            ? value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
-            : String(value)
-        );
-        if (cell.textContent) cell.title = cell.textContent;
-        row.appendChild(cell);
-      });
-      fragment.appendChild(row);
-    });
-    tbody.appendChild(fragment);
-    table.appendChild(tbody);
-
-    scroll.hidden = false;
-    count.textContent = records.length.toLocaleString("pt-BR") + " REGISTROS";
-    status.hidden = true;
+    materialsDataCache = { headers, records };
+    materialsCacheAt = Date.now();
+    renderMaterialsTable(headers, records);
   } catch (error) {
     if (sequence !== materialsLoadSequence) return;
     status.className = "materials-status error";
@@ -556,9 +689,38 @@ async function loadMaterialsTable() {
   }
 }
 
-document.addEventListener("gat:load-materials", loadMaterialsTable);
+document.addEventListener("gat:load-materials", () => loadMaterialsTable(false));
+
+document.addEventListener("input", (event) => {
+  const target = event.target;
+  if (target.id === "materialsGlobalSearchInput") {
+    materialsFilterState.global = target.value;
+    saveMaterialsFilterState();
+    applyMaterialsFilters();
+    return;
+  }
+  if (target.classList?.contains("materials-column-filter")) {
+    const key = target.dataset.headerKey;
+    materialsFilterState.columns[key] = target.value;
+    saveMaterialsFilterState();
+    applyMaterialsFilters();
+  }
+});
+
 document.addEventListener("click", (event) => {
-  if (event.target.closest("#materialsRefresh")) loadMaterialsTable();
+  const target = event.target;
+  if (target.closest?.("#materialsGlobalSearchClear")) {
+    const input = document.getElementById("materialsGlobalSearchInput");
+    if (input) {
+      input.value = "";
+      materialsFilterState.global = "";
+      saveMaterialsFilterState();
+      applyMaterialsFilters();
+      input.focus();
+    }
+    return;
+  }
+  if (target.closest?.("#materialsRefresh")) loadMaterialsTable(true);
 });
 
 async function notifyUserApproval(userId, status) {
