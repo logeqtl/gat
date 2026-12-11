@@ -374,6 +374,9 @@
     .admin-access-button,.logout-button{padding:0 8px;font-size:9px}
   }
 
+
+  .sheets-test-output{margin-top:14px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;color:#334155;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:52vh;overflow:auto}
+  .sheets-test-button{border-color:#c7d9ee;background:#f8fbff;color:#244f7d}
 </style>
 </head>
 <body>
@@ -427,6 +430,7 @@
   <div class="topbar-right">
     <div class="status-pill"><span class="dot"></span>Motor SAP Online</div>
     <button class="admin-access-button" id="adminAccessButton" type="button" hidden>ACESSOS</button>
+    <button class="admin-access-button sheets-test-button" id="sheetsTestButton" type="button" hidden>TESTAR PLANILHA</button>
     <button class="logout-button" id="logoutButton" type="button">SAIR</button>
     <div class="avatar">US</div>
   </div>
@@ -669,6 +673,19 @@
   <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
     <header class="admin-dialog-head"><div><h2 id="adminTitle">APROVAÇÃO DE USUÁRIOS</h2><p>Cadastros aguardando análise do administrador</p></div><button class="admin-dialog-close" type="button" id="closeAdminModal" aria-label="Fechar">×</button></header>
     <div class="admin-dialog-body"><div id="adminMessage" class="auth-message" role="status" aria-live="polite" hidden></div><div id="adminList"></div></div>
+  </section>
+</div>
+<div class="admin-modal" id="sheetsTestModal" hidden>
+  <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="sheetsTestTitle">
+    <header class="admin-dialog-head">
+      <div><h2 id="sheetsTestTitle">CONEXÃO COM GOOGLE SHEETS</h2><p>Leitura de abas e cabeçalhos. Nenhum dado será alterado.</p></div>
+      <button class="admin-dialog-close" type="button" id="closeSheetsTestModal" aria-label="Fechar">×</button>
+    </header>
+    <div class="admin-dialog-body">
+      <div id="sheetsTestMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
+      <button class="auth-primary" id="runSheetsTest" type="button">TESTAR CONEXÃO</button>
+      <pre class="sheets-test-output" id="sheetsTestOutput" hidden></pre>
+    </div>
   </section>
 </div>
 </div>
