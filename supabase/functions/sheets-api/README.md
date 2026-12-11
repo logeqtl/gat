@@ -86,6 +86,18 @@ Updates must identify the record using the `CHAVE` header. The identifying field
 
 ## Current scope
 
-Implemented: inspect, paginated read, header-based update.
+Implemented: inspect, paginated read, aggregated `materials` read with dynamic rules from `regras/forms.json`, header-based append and update.
 
-Not yet implemented: append/new row, delete, add/rename sheet tabs, add/rename headers, UI for browsing/editing rows, and automated synchronization from another workbook.
+Not yet implemented: delete, add/rename sheet tabs, add/rename headers, UI for editing rows, and automated synchronization from another workbook.
+
+## Materials calculation action
+
+The `materials` action reads the current `GAT` headers and rows, then reads only the source columns referenced in `regras/forms.json`. It applies the declarative rules in memory and returns the original rows with calculated target fields. The results are not written back to Google Sheets.
+
+Example:
+
+```json
+{ "action": "materials" }
+```
+
+The browser receives the complete result in one request. The function uses Google Sheets `values:batchGet` for grouped reads and caches the Google OAuth access token in a warm Edge Function instance.
