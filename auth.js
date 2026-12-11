@@ -508,8 +508,10 @@ function normalizeMaterialsSearch(value) {
     .toLocaleLowerCase("pt-BR");
 }
 
-function formatMaterialsCell(value) {
+function formatMaterialsCell(header, value) {
   if (value === null || value === undefined) return "";
+  // MATERIAL is an identifier, not a quantity: never add locale thousands separators.
+  if (normalizeMaterialsSearch(header) === "material") return String(value);
   return typeof value === "number"
     ? value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
     : String(value);
@@ -562,7 +564,7 @@ function applyMaterialsFilters() {
       const row = document.createElement("tr");
       materialsCurrentHeaders.forEach((header) => {
         const cell = document.createElement("td");
-        cell.textContent = formatMaterialsCell(record[header]);
+        cell.textContent = formatMaterialsCell(header, record[header]);
         if (cell.textContent) cell.title = cell.textContent;
         row.appendChild(cell);
       });
@@ -608,6 +610,8 @@ function renderMaterialsTable(headers, records) {
 
   const filterRow = document.createElement("tr");
   filterRow.className = "filter-row";
+  filterRow.id = "materialsColumnFilterRow";
+  filterRow.hidden = true;
   materialsCurrentHeaders.forEach((name) => {
     const th = document.createElement("th");
     const input = document.createElement("input");
@@ -709,6 +713,17 @@ document.addEventListener("input", (event) => {
 
 document.addEventListener("click", (event) => {
   const target = event.target;
+  if (target.closest?.("#materialsFilterToggle")) {
+    const row = document.getElementById("materialsColumnFilterRow");
+    const button = document.getElementById("materialsFilterToggle");
+    if (row && button) {
+      row.hidden = !row.hidden;
+      button.setAttribute("aria-expanded", row.hidden ? "false" : "true");
+      button.title = row.hidden ? "Exibir filtros" : "Ocultar filtros";
+      button.setAttribute("aria-label", row.hidden ? "Exibir filtros" : "Ocultar filtros");
+    }
+    return;
+  }
   if (target.closest?.("#materialsGlobalSearchClear")) {
     const input = document.getElementById("materialsGlobalSearchInput");
     if (input) {
