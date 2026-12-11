@@ -496,24 +496,21 @@ Deno.serve(async (request: Request) => {
             }
             if (!matches) continue;
 
-            const joinKey = rule.joins
-              .map((join: any) => normalizeValue(getSourceCell(join.sourceKey, rowIndex)))
-              .join("\\u001f");
-            if (rule.joins.some((join: any, index: number) =>
-              normalizeValue(getSourceCell(join.sourceKey, rowIndex)) === "" &&
-              normalizeValue(records[0]?.[join.currentHeader]) !== ""
-            ) && joinKey === "") {
-              continue;
-            }
+            const joinValues = rule.joins.map(
+              (join: any) => normalizeValue(getSourceCell(join.sourceKey, rowIndex))
+            );
+            if (joinValues.some((value: string) => value === "")) continue;
+            const joinKey = JSON.stringify(joinValues);
             const currentSum = numericValue(getSourceCell(rule.sumKey, rowIndex));
             aggregates.set(joinKey, (aggregates.get(joinKey) || 0) + currentSum);
           }
 
           for (const record of records) {
-            const joinKey = rule.joins
-              .map((join: any) => normalizeValue(record[join.currentHeader]))
-              .join("\\u001f");
-            record[rule.targetHeader] = joinKey.split("\\u001f").every((part: string) => part !== "")
+            const joinValues = rule.joins.map(
+              (join: any) => normalizeValue(record[join.currentHeader])
+            );
+            const joinKey = JSON.stringify(joinValues);
+            record[rule.targetHeader] = joinValues.every((value: string) => value !== "")
               ? (aggregates.get(joinKey) ?? rule.emptySumAs)
               : rule.emptySumAs;
           }
