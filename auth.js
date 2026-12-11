@@ -34,7 +34,6 @@ function showLogin(message, type) {
   registerPanel.hidden = true;
   setMessage(authMessage, message || "", type || "info");
   setMessage(registerMessage, "", "info");
-  $("#loginIdentifier").focus();
 }
 
 function showRegister() {
@@ -42,7 +41,6 @@ function showRegister() {
   registerPanel.hidden = false;
   setMessage(authMessage, "", "info");
   setMessage(registerMessage, "", "info");
-  $("#registerUsername").focus();
 }
 
 function setBusy(button, busy, busyText, normalText) {
