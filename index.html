@@ -782,7 +782,7 @@ document.querySelectorAll('.cf-arrow.prev').forEach(b=>b.addEventListener('click
 document.querySelectorAll('.cf-arrow.next').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();next()}));
 cards.forEach((c,i)=>c.addEventListener('click',()=>{
   if(i!==current){current=i;render()}
-  if(c.dataset.id==='mi01')openMega('mi01');
+  if(c.dataset.id==='mi01'){setActiveDock('mi01');openMega('mi01')}
 }));
 document.querySelectorAll('.cf-sub').forEach(s=>s.addEventListener('click',e=>{e.stopPropagation();openMega(s.dataset.sub)}));
 
