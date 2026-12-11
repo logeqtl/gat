@@ -1,0 +1,383 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+
+const SUPABASE_URL = "https://cbeoocbavfbkcgeseitk.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fWkBteGejlLqLSw7QfJkBA_no0Fg--c";
+const LOGIN_FUNCTION_URL = SUPABASE_URL + "/functions/v1/auth-login";
+const NOTIFY_FUNCTION_URL = SUPABASE_URL + "/functions/v1/notify-user-approval";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const $ = (selector) => document.querySelector(selector);
+const authScreen = $("#authScreen");
+const appRoot = $("#appRoot");
+const loginPanel = $("#loginPanel");
+const registerPanel = $("#registerPanel");
+const authMessage = $("#authMessage");
+const registerMessage = $("#registerMessage");
+const loginButton = $("#loginButton");
+const registerButton = $("#registerButton");
+const adminAccessButton = $("#adminAccessButton");
+const adminModal = $("#adminModal");
+const adminList = $("#adminList");
+const adminMessage = $("#adminMessage");
+
+function setMessage(target, message, type) {
+  target.textContent = message;
+  target.className = "auth-message " + (type || "info");
+  target.hidden = !message;
+}
+
+function showLogin(message, type) {
+  loginPanel.hidden = false;
+  registerPanel.hidden = true;
+  setMessage(authMessage, message || "", type || "info");
+  setMessage(registerMessage, "", "info");
+  $("#loginIdentifier").focus();
+}
+
+function showRegister() {
+  loginPanel.hidden = true;
+  registerPanel.hidden = false;
+  setMessage(authMessage, "", "info");
+  setMessage(registerMessage, "", "info");
+  $("#registerUsername").focus();
+}
+
+function setBusy(button, busy, busyText, normalText) {
+  button.disabled = busy;
+  button.textContent = busy ? busyText : normalText;
+}
+
+function formatPhone(value) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (digits.length <= 2) return digits;
+  return digits.slice(0, 2) + " " + digits.slice(2);
+}
+
+$("#registerPhone").addEventListener("input", (event) => {
+  const input = event.target;
+  const start = input.selectionStart;
+  const oldLength = input.value.length;
+  input.value = formatPhone(input.value);
+  const newLength = input.value.length;
+  const next = Math.max(0, (start ?? newLength) + newLength - oldLength);
+  input.setSelectionRange(next, next);
+});
+
+document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById(button.dataset.togglePassword);
+    const visible = input.type === "text";
+    input.type = visible ? "password" : "text";
+    button.setAttribute("aria-label", visible ? "Mostrar senha" : "Ocultar senha");
+    button.innerHTML = visible
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a16.4 16.4 0 0 1-3.1 4.1M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.4 0 2.7-.3 3.8-.8"/></svg>';
+  });
+});
+
+$("#showRegisterButton").addEventListener("click", showRegister);
+$("#backToLoginButton").addEventListener("click", () => showLogin("", "info"));
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function showApplication(profile) {
+  document.body.classList.add("authenticated");
+  authScreen.hidden = true;
+  appRoot.hidden = false;
+
+  const avatar = $(".avatar");
+  if (avatar) {
+    const initials = (profile.username || profile.email || "US")
+      .split(/[ ._@-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("");
+    avatar.textContent = initials || "US";
+    avatar.title = profile.username || profile.email;
+  }
+
+  adminAccessButton.hidden = !(profile.role === "admin" && profile.approval_status === "approved");
+}
+
+async function getOwnProfile(userId) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, username, email, phone, role, approval_status")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function checkSession() {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) {
+    showLogin("Não foi possível verificar sua sessão. Entre novamente.", "error");
+    return;
+  }
+  if (!session || !session.user) {
+    showLogin("", "info");
+    return;
+  }
+
+  try {
+    const profile = await getOwnProfile(session.user.id);
+    if (!profile || profile.approval_status !== "approved") {
+      await supabase.auth.signOut();
+      if (profile && profile.approval_status === "rejected") {
+        showLogin("Seu cadastro não foi aprovado. Entre em contato com o administrador.", "error");
+      } else {
+        showLogin("E-mail confirmado. Seu cadastro ainda aguarda aprovação do administrador.", "warning");
+      }
+      return;
+    }
+    showApplication(profile);
+  } catch (error) {
+    console.error("Falha ao validar o perfil:", error);
+    await supabase.auth.signOut();
+    showLogin("Não foi possível validar suas permissões. Tente novamente.", "error");
+  }
+}
+
+async function loginWithIdentifier(identifier, password) {
+  const response = await fetch(LOGIN_FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY
+    },
+    body: JSON.stringify({ login: identifier, password: password })
+  });
+
+  let payload = {};
+  try { payload = await response.json(); } catch { /* resposta sem JSON */ }
+
+  if (!response.ok) {
+    const error = new Error(payload.message || "Não foi possível entrar.");
+    error.code = payload.code;
+    throw error;
+  }
+  if (!payload.session || !payload.profile) throw new Error("Resposta de autenticação incompleta.");
+
+  const { error } = await supabase.auth.setSession({
+    access_token: payload.session.access_token,
+    refresh_token: payload.session.refresh_token
+  });
+  if (error) throw error;
+  showApplication(payload.profile);
+}
+
+$("#loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const identifier = $("#loginIdentifier").value.trim();
+  const password = $("#loginPassword").value;
+  if (!identifier || !password) {
+    setMessage(authMessage, "Informe usuário/e-mail e senha.", "error");
+    return;
+  }
+
+  setBusy(loginButton, true, "VALIDANDO ACESSO...", "ENTRAR");
+  setMessage(authMessage, "", "info");
+  try {
+    await loginWithIdentifier(identifier, password);
+  } catch (error) {
+    const messages = {
+      PENDING_APPROVAL: "Cadastro localizado, mas ainda aguarda aprovação do administrador.",
+      ACCOUNT_REJECTED: "Seu cadastro foi recusado. Entre em contato com o administrador.",
+      EMAIL_NOT_CONFIRMED: "Confirme seu endereço de e-mail pelo link enviado antes de entrar.",
+      INVALID_CREDENTIALS: "Usuário/e-mail ou senha inválidos."
+    };
+    setMessage(authMessage, messages[error.code] || error.message, "error");
+  } finally {
+    setBusy(loginButton, false, "VALIDANDO ACESSO...", "ENTRAR");
+  }
+});
+
+$("#registerForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = $("#registerUsername").value.trim();
+  const email = $("#registerEmail").value.trim().toLowerCase();
+  const password = $("#registerPassword").value;
+  const phone = $("#registerPhone").value.trim();
+
+  if (!/^[A-Za-z0-9._-]{3,30}$/.test(username) || username.includes("@")) {
+    setMessage(registerMessage, "O usuário deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.", "error");
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setMessage(registerMessage, "Informe um endereço de e-mail válido.", "error");
+    return;
+  }
+  if (password.length < 8) {
+    setMessage(registerMessage, "A senha deve ter pelo menos 8 caracteres.", "error");
+    return;
+  }
+  if (!/^\d{2} \d{9}$/.test(phone)) {
+    setMessage(registerMessage, "Telefone inválido. Informe DDD + 9 dígitos, por exemplo: 62 987654321.", "error");
+    return;
+  }
+
+  setBusy(registerButton, true, "ENVIANDO CADASTRO...", "SOLICITAR CADASTRO");
+  setMessage(registerMessage, "", "info");
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { data, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        emailRedirectTo: redirectTo,
+        data: { username: username, phone: phone }
+      }
+    });
+    if (error) throw error;
+    if (data.session) await supabase.auth.signOut();
+
+    $("#registerForm").reset();
+    setMessage(
+      registerMessage,
+      "Cadastro recebido. Confirme seu e-mail pelo link enviado. Depois, um administrador aprovará seu acesso. Você poderá entrar após as duas etapas.",
+      "success"
+    );
+  } catch (error) {
+    console.error("Erro no cadastro:", error);
+    const message = /duplicate key|profiles_username_lower_uidx|already registered/i.test(error.message)
+      ? "Este usuário ou e-mail já está cadastrado."
+      : (error.message || "Não foi possível enviar seu cadastro.");
+    setMessage(registerMessage, message, "error");
+  } finally {
+    setBusy(registerButton, false, "ENVIANDO CADASTRO...", "SOLICITAR CADASTRO");
+  }
+});
+
+$("#forgotPasswordButton").addEventListener("click", async () => {
+  const email = $("#loginIdentifier").value.trim();
+  if (!email || !email.includes("@")) {
+    setMessage(authMessage, "Para recuperar a senha, informe seu e-mail no campo de acesso.", "warning");
+    return;
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+  setMessage(
+    authMessage,
+    error ? error.message : "Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.",
+    error ? "error" : "success"
+  );
+});
+
+$("#logoutButton").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  document.body.classList.remove("authenticated");
+  appRoot.hidden = true;
+  authScreen.hidden = false;
+  showLogin("Sessão encerrada.", "success");
+});
+
+adminAccessButton.addEventListener("click", async () => {
+  adminModal.hidden = false;
+  adminMessage.hidden = true;
+  await loadPendingUsers();
+});
+
+$("#closeAdminModal").addEventListener("click", () => { adminModal.hidden = true; });
+adminModal.addEventListener("click", (event) => {
+  if (event.target === adminModal) adminModal.hidden = true;
+});
+
+async function notifyUserApproval(userId, status) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session || !session.access_token) throw new Error("Sua sessão administrativa expirou.");
+
+  const response = await fetch(NOTIFY_FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + session.access_token
+    },
+    body: JSON.stringify({ user_id: userId, status: status })
+  });
+  let result = {};
+  try { result = await response.json(); } catch { /* resposta sem JSON */ }
+  if (!response.ok) throw new Error(result.message || "Não foi possível enviar a notificação.");
+  return result;
+}
+
+async function loadPendingUsers() {
+  adminList.innerHTML = '<div class="admin-empty">Carregando solicitações...</div>';
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, username, email, phone, created_at")
+    .eq("approval_status", "pending")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    adminList.innerHTML = '<div class="admin-empty error">' + escapeHtml(error.message) + '</div>';
+    return;
+  }
+  if (!data || !data.length) {
+    adminList.innerHTML = '<div class="admin-empty">Não há cadastros aguardando aprovação.</div>';
+    return;
+  }
+
+  adminList.innerHTML = data.map((user) =>
+    '<article class="pending-user">' +
+      '<div class="pending-user-main">' +
+        '<b>' + escapeHtml(user.username) + '</b>' +
+        '<span>' + escapeHtml(user.email) + '</span>' +
+        '<small>' + escapeHtml(user.phone) + ' · ' + new Date(user.created_at).toLocaleString("pt-BR") + '</small>' +
+      '</div>' +
+      '<div class="pending-user-actions">' +
+        '<button type="button" class="approve-user" data-user-id="' + escapeHtml(user.id) + '" data-status="approved">APROVAR</button>' +
+        '<button type="button" class="reject-user" data-user-id="' + escapeHtml(user.id) + '" data-status="rejected">RECUSAR</button>' +
+      '</div>' +
+    '</article>'
+  ).join("");
+}
+
+adminList.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-user-id]");
+  if (!button) return;
+
+  const userId = button.dataset.userId;
+  const status = button.dataset.status;
+  const action = status === "approved" ? "aprovar" : "recusar";
+  if (!confirm("Confirma " + action + " este cadastro?")) return;
+
+  button.disabled = true;
+  setMessage(adminMessage, "", "info");
+  const { error } = await supabase.rpc("admin_set_user_status", {
+    p_user_id: userId,
+    p_status: status
+  });
+
+  if (error) {
+    setMessage(adminMessage, error.message, "error");
+    button.disabled = false;
+    return;
+  }
+
+  try {
+    await notifyUserApproval(userId, status);
+    setMessage(adminMessage, "Cadastro " + (status === "approved" ? "aprovado" : "recusado") + " e e-mail enviado.", "success");
+  } catch (error) {
+    console.warn("Status atualizado, mas notificação não enviada:", error);
+    setMessage(
+      adminMessage,
+      "Cadastro " + (status === "approved" ? "aprovado" : "recusado") + ", mas o e-mail não foi enviado: " +
+      error.message + ". Configure RESEND_API_KEY e RESEND_FROM_EMAIL nas Edge Function Secrets.",
+      "warning"
+    );
+  }
+  await loadPendingUsers();
+});
+
+checkSession();
