@@ -51,9 +51,9 @@ async function loadRuleConfig(): Promise<any> {
 
 function normalizeValue(value: unknown): string {
   return comparable(value).normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .trim()
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .toUpperCase();
 }
 
@@ -62,15 +62,15 @@ function numericValue(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
   const text = String(value).trim();
   if (!text) return 0;
-  let normalized = text.replace(/\\s/g, "");
+  let normalized = text.replace(/\s/g, "");
   if (normalized.includes(",") && normalized.includes(".")) {
     normalized = normalized.lastIndexOf(",") > normalized.lastIndexOf(".")
-      ? normalized.replace(/\\./g, "").replace(",", ".")
+      ? normalized.replace(/\./g, "").replace(",", ".")
       : normalized.replace(/,/g, "");
   } else if (normalized.includes(",")) {
     normalized = normalized.replace(",", ".");
-  } else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(normalized)) {
-    normalized = normalized.replace(/\\./g, "");
+  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(normalized)) {
+    normalized = normalized.replace(/\./g, "");
   }
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
