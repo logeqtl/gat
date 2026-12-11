@@ -816,7 +816,8 @@ function showMaterialsHoverTooltip(cell) {
       (partner.locations || []).forEach((location) => {
         addMaterialsTooltipLine(
           group,
-          location.deposit || "DEPÓSITO NÃO INFORMADO",
+          (location.center || "CENTRO NÃO INFORMADO") + " - " +
+            (location.deposit || "DEPÓSITO NÃO INFORMADO"),
           location.quantity
         );
       });
