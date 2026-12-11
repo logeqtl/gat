@@ -34,7 +34,52 @@ function pemToBytes(pem: string): Uint8Array {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
+let cachedGoogleAccessToken: { token: string; expiresAt: number } | null = null;
+let cachedRuleConfig: { value: any; expiresAt: number } | null = null;
+
+const RULES_URL = "https://raw.githubusercontent.com/logeqtl/gat/main/regras/forms.json";
+
+async function loadRuleConfig(): Promise<any> {
+  if (cachedRuleConfig && cachedRuleConfig.expiresAt > Date.now()) return cachedRuleConfig.value;
+  const response = await fetch(RULES_URL, { headers: { "Cache-Control": "no-cache" } });
+  if (!response.ok) throw new Error("Não foi possível carregar regras/forms.json do GitHub.");
+  const config = await response.json();
+  if (!config || !Array.isArray(config.rules)) throw new Error("O arquivo regras/forms.json tem uma estrutura inválida.");
+  cachedRuleConfig = { value: config, expiresAt: Date.now() + 30_000 };
+  return config;
+}
+
+function normalizeValue(value: unknown): string {
+  return comparable(value).normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .trim()
+    .replace(/\\s+/g, " ")
+    .toUpperCase();
+}
+
+function numericValue(value: unknown): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (value === null || value === undefined || value === "") return 0;
+  const text = String(value).trim();
+  if (!text) return 0;
+  let normalized = text.replace(/\\s/g, "");
+  if (normalized.includes(",") && normalized.includes(".")) {
+    normalized = normalized.lastIndexOf(",") > normalized.lastIndexOf(".")
+      ? normalized.replace(/\\./g, "").replace(",", ".")
+      : normalized.replace(/,/g, "");
+  } else if (normalized.includes(",")) {
+    normalized = normalized.replace(",", ".");
+  } else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(normalized)) {
+    normalized = normalized.replace(/\\./g, "");
+  }
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 async function googleAccessToken(serviceAccount: Record<string, string>): Promise<string> {
+  if (cachedGoogleAccessToken && cachedGoogleAccessToken.expiresAt > Date.now() + 60_000) {
+    return cachedGoogleAccessToken.token;
+  }
   const tokenUri = serviceAccount.token_uri || "https://oauth2.googleapis.com/token";
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -70,7 +115,12 @@ async function googleAccessToken(serviceAccount: Record<string, string>): Promis
     console.error("Google OAuth error:", result.error || response.status);
     throw new Error("Não foi possível autenticar a conta técnica do Google.");
   }
-  return result.access_token as string;
+  const token = result.access_token as string;
+  cachedGoogleAccessToken = {
+    token,
+    expiresAt: Date.now() + (Number(result.expires_in) || 3600) * 1000
+  };
+  return token;
 }
 
 function columnLetter(index: number): string {
@@ -270,6 +320,224 @@ Deno.serve(async (request: Request) => {
         sheet_count: result.length,
         sheets: result,
         rule: "Cabeçalhos são resolvidos pelo nome normalizado. A posição atual serve apenas para localizar a célula na chamada ao Google."
+      });
+    }
+
+    if (action === "materials") {
+      const ruleConfig = await loadRuleConfig();
+      const rules: any[] = ruleConfig.rules;
+      const targetSheetName = "GAT";
+      const sourceSheetNames = [...new Set([
+        targetSheetName,
+        ...rules
+          .filter((rule) => rule.operation === "sum_by_conditions")
+          .map((rule) => String(rule.source?.sheet || "").trim())
+      ])];
+
+      const sheetMaps = new Map<string, HeaderMap>();
+      const headerRanges: string[] = [];
+      for (const name of sourceSheetNames) {
+        const sourceSheet = resolveSheet(sheets, name);
+        if (!sourceSheet) return reply({ message: "Aba necessária para as regras não encontrada: " + name }, 404);
+        headerRanges.push(quoteSheet(name) + "!A1:" + MAX_COLUMNS + "1");
+      }
+
+      const headerQuery = new URLSearchParams({
+        majorDimension: "ROWS",
+        valueRenderOption: "FORMATTED_VALUE"
+      });
+      headerRanges.forEach((range) => headerQuery.append("ranges", range));
+      const headerResult = await googleJson(
+        baseUrl + "/values:batchGet?" + headerQuery.toString(),
+        googleToken
+      );
+
+      sourceSheetNames.forEach((name, index) => {
+        const headerValues = headerResult.valueRanges?.[index]?.values?.[0] || [];
+        const map = makeHeaderMap(headerValues);
+        rejectDuplicateHeaders(map);
+        sheetMaps.set(name, map);
+      });
+
+      const gatMap = sheetMaps.get(targetSheetName);
+      if (!gatMap) throw new Error("Não foi possível ler os cabeçalhos da aba GAT.");
+
+      const dataRanges: string[] = [quoteSheet(targetSheetName) + "!A2:" + MAX_COLUMNS];
+      const dataSpecs: Array<{ key: string; sheet: string; header: string; column: string }> = [];
+      const addDataSpec = (sheetName: string, headerName: string) => {
+        const map = sheetMaps.get(sheetName);
+        if (!map) throw new Error("Aba de origem não carregada: " + sheetName);
+        const header = map.byName.get(normalizeHeader(headerName));
+        if (!header) throw new Error("Cabeçalho '" + headerName + "' não encontrado na aba '" + sheetName + "'.");
+        const key = sheetName + "::" + header.normalized;
+        if (!dataSpecs.some((spec) => spec.key === key)) {
+          dataSpecs.push({ key, sheet: sheetName, header: header.name, column: header.column });
+          dataRanges.push(quoteSheet(sheetName) + "!" + header.column + "2:" + header.column);
+        }
+        return key;
+      };
+
+      const compiledRules: any[] = [];
+      for (const rule of rules) {
+        const targetSheet = String(rule.target?.sheet || "");
+        const targetHeaderName = String(rule.target?.header || "");
+        if (targetSheet !== targetSheetName) {
+          throw new Error("A regra " + rule.id + " aponta para uma aba de destino não suportada nesta tela: " + targetSheet);
+        }
+        const targetHeader = gatMap.byName.get(normalizeHeader(targetHeaderName));
+        if (!targetHeader) {
+          throw new Error("Cabeçalho de destino '" + targetHeaderName + "' não encontrado na aba GAT (regra " + rule.id + ").");
+        }
+
+        if (rule.operation === "sum_by_conditions") {
+          const sourceSheet = String(rule.source?.sheet || "");
+          const sumHeader = String(rule.source?.sum_header || "");
+          const sumKey = addDataSpec(sourceSheet, sumHeader);
+          const joins: any[] = [];
+          const filters: any[] = [];
+          for (const condition of (rule.conditions || [])) {
+            const sourceHeader = String(condition.source_header || "");
+            const sourceKey = addDataSpec(sourceSheet, sourceHeader);
+            if (condition.operator === "equals_current_row_value") {
+              if (String(condition.current_row?.sheet || "") !== targetSheetName) {
+                throw new Error("A regra " + rule.id + " referencia uma aba de comparação inválida.");
+              }
+              const currentHeader = gatMap.byName.get(normalizeHeader(String(condition.current_row?.header || "")));
+              if (!currentHeader) {
+                throw new Error("Cabeçalho de comparação '" + condition.current_row?.header + "' não encontrado na aba GAT.");
+              }
+              joins.push({ sourceKey, currentHeader: currentHeader.name });
+            } else {
+              if (!["equals", "not_equals", "starts_with"].includes(condition.operator)) {
+                throw new Error("Operador não suportado na regra " + rule.id + ": " + condition.operator);
+              }
+              filters.push({
+                sourceKey,
+                operator: condition.operator,
+                expected: normalizeValue(condition.value)
+              });
+            }
+          }
+          if (!joins.length) throw new Error("A regra " + rule.id + " não possui campo de correspondência com a linha atual.");
+          compiledRules.push({
+            id: rule.id,
+            operation: rule.operation,
+            targetHeader: targetHeader.name,
+            sumKey,
+            joins,
+            filters,
+            emptySumAs: Number(rule.empty_sum_as ?? 0)
+          });
+        } else if (rule.operation === "sum_current_row_headers") {
+          const fields = (rule.fields || []).map((field: string) => {
+            const header = gatMap.byName.get(normalizeHeader(field));
+            if (!header) throw new Error("Cabeçalho '" + field + "' não encontrado na aba GAT (regra " + rule.id + ").");
+            return header.name;
+          });
+          compiledRules.push({
+            id: rule.id,
+            operation: rule.operation,
+            targetHeader: targetHeader.name,
+            fields,
+            emptySumAs: Number(rule.empty_sum_as ?? 0)
+          });
+        } else {
+          throw new Error("Operação não suportada na regra " + rule.id + ": " + rule.operation);
+        }
+      }
+
+      const dataQuery = new URLSearchParams({
+        majorDimension: "ROWS",
+        valueRenderOption: "UNFORMATTED_VALUE"
+      });
+      dataRanges.forEach((range) => dataQuery.append("ranges", range));
+      const dataResult = await googleJson(
+        baseUrl + "/values:batchGet?" + dataQuery.toString(),
+        googleToken
+      );
+
+      const gatRows = dataResult.valueRanges?.[0]?.values || [];
+      const sourceRows = new Map<string, unknown[][]>();
+      dataSpecs.forEach((spec, index) => {
+        sourceRows.set(spec.key, dataResult.valueRanges?.[index + 1]?.values || []);
+      });
+
+      const records: Array<Record<string, unknown>> = gatRows
+        .map((values: unknown[], index: number) => {
+          const record: Record<string, unknown> = { __row_number: index + 2 };
+          for (const header of gatMap.headers) record[header.name] = values[header.index] ?? "";
+          return record;
+        })
+        .filter((record: Record<string, unknown>) =>
+          gatMap.headers.some((header) => String(record[header.name] ?? "").trim() !== "")
+        );
+
+      const getSourceCell = (key: string, rowIndex: number) =>
+        sourceRows.get(key)?.[rowIndex]?.[0] ?? "";
+
+      for (const rule of compiledRules) {
+        if (rule.operation === "sum_by_conditions") {
+          const aggregates = new Map<string, number>();
+          const relevantKeys = [
+            rule.sumKey,
+            ...rule.joins.map((join: any) => join.sourceKey),
+            ...rule.filters.map((filter: any) => filter.sourceKey)
+          ];
+          const sourceLength = Math.max(0, ...relevantKeys.map((key: string) => sourceRows.get(key)?.length || 0));
+
+          for (let rowIndex = 0; rowIndex < sourceLength; rowIndex++) {
+            let matches = true;
+            for (const filter of rule.filters) {
+              const actual = normalizeValue(getSourceCell(filter.sourceKey, rowIndex));
+              if (filter.operator === "equals" && actual !== filter.expected) matches = false;
+              else if (filter.operator === "not_equals" && actual === filter.expected) matches = false;
+              else if (filter.operator === "starts_with" && !actual.startsWith(filter.expected)) matches = false;
+              if (!matches) break;
+            }
+            if (!matches) continue;
+
+            const joinKey = rule.joins
+              .map((join: any) => normalizeValue(getSourceCell(join.sourceKey, rowIndex)))
+              .join("\\u001f");
+            if (rule.joins.some((join: any, index: number) =>
+              normalizeValue(getSourceCell(join.sourceKey, rowIndex)) === "" &&
+              normalizeValue(records[0]?.[join.currentHeader]) !== ""
+            ) && joinKey === "") {
+              continue;
+            }
+            const currentSum = numericValue(getSourceCell(rule.sumKey, rowIndex));
+            aggregates.set(joinKey, (aggregates.get(joinKey) || 0) + currentSum);
+          }
+
+          for (const record of records) {
+            const joinKey = rule.joins
+              .map((join: any) => normalizeValue(record[join.currentHeader]))
+              .join("\\u001f");
+            record[rule.targetHeader] = joinKey.split("\\u001f").every((part: string) => part !== "")
+              ? (aggregates.get(joinKey) ?? rule.emptySumAs)
+              : rule.emptySumAs;
+          }
+        } else if (rule.operation === "sum_current_row_headers") {
+          for (const record of records) {
+            record[rule.targetHeader] = rule.fields.reduce(
+              (total: number, field: string) => total + numericValue(record[field]),
+              0
+            );
+          }
+        }
+      }
+
+      return reply({
+        sheet_name: targetSheetName,
+        headers: gatMap.headers.map((header) => header.name),
+        records,
+        record_count: records.length,
+        computed_fields: compiledRules.map((rule) => rule.targetHeader),
+        rules_source: "regras/forms.json",
+        rules_version: ruleConfig.schema_version ?? 1,
+        source_rows_scanned: [...sourceRows.values()].reduce((max, values) => Math.max(max, values.length), 0),
+        calculation_mode: "server-side-in-memory",
+        writes_to_google_sheet: false
       });
     }
 
@@ -488,7 +756,7 @@ Deno.serve(async (request: Request) => {
       });
     }
 
-    return reply({ message: "Ação inválida. Use inspect, read ou update." }, 400);
+    return reply({ message: "Ação inválida. Use inspect, read, materials, append ou update." }, 400);
   } catch (error) {
     console.error("sheets-api error:", error);
     const status = (error as any).status === 403 ? 403 : 500;
