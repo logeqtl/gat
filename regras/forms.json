@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "description": "Regras declarativas do GAT. Os resultados são calculados pela aplicação; este arquivo não contém fórmulas de planilha e não altera células no Google Sheets.",
+  "lookup_policy": {
+    "match_by_header_name": true,
+    "normalize_header_names": {
+      "trim": true,
+      "case_insensitive": true,
+      "ignore_accents": true,
+      "collapse_internal_spaces": true
+    },
+    "blank_material_code": "return_zero"
+  },
+  "rules": [
+    {
+      "id": "GAT_CD07",
+      "target": {
+        "sheet": "GAT",
+        "header": "CD07"
+      },
+      "operation": "sum_by_conditions",
+      "source": {
+        "sheet": "ESTOQUE GERAL",
+        "sum_header": "UTILIZACAO LIVRE"
+      },
+      "conditions": [
+        {
+          "source_header": "MATERIAL",
+          "operator": "equals_current_row_value",
+          "current_row": {
+            "sheet": "GAT",
+            "header": "CODIGO"
+          }
+        },
+        {
+          "source_header": "CENTRO",
+          "operator": "equals",
+          "value": "RCG1"
+        },
+        {
+          "source_header": "DEPOSITO",
+          "operator": "equals",
+          "value": "CD07"
+        }
+      ],
+      "empty_sum_as": 0
+    },
+    {
+      "id": "GAT_CD",
+      "target": {
+        "sheet": "GAT",
+        "header": "CD"
+      },
+      "operation": "sum_by_conditions",
+      "source": {
+        "sheet": "ESTOQUE GERAL",
+        "sum_header": "UTILIZACAO LIVRE"
+      },
+      "conditions": [
+        {
+          "source_header": "MATERIAL",
+          "operator": "equals_current_row_value",
+          "current_row": {
+            "sheet": "GAT",
+            "header": "CODIGO"
+          }
+        },
+        {
+          "source_header": "CENTRO",
+          "operator": "equals",
+          "value": "RCG1"
+        },
+        {
+          "source_header": "DEPOSITO",
+          "operator": "starts_with",
+          "value": "CD"
+        }
+      ],
+      "empty_sum_as": 0,
+      "notes": [
+        "A condição starts_with CD inclui também depósitos CD07, CD01 etc."
+      ]
+    },
+    {
+      "id": "GAT_PARCEIRO",
+      "target": {
+        "sheet": "GAT",
+        "header": "PARCEIRO"
+      },
+      "operation": "sum_by_conditions",
+      "source": {
+        "sheet": "ESTOQUE GERAL",
+        "sum_header": "UTILIZACAO LIVRE"
+      },
+      "conditions": [
+        {
+          "source_header": "MATERIAL",
+          "operator": "equals_current_row_value",
+          "current_row": {
+            "sheet": "GAT",
+            "header": "CODIGO"
+          }
+        },
+        {
+          "source_header": "CENTRO",
+          "operator": "not_equals",
+          "value": "RCG1"
+        }
+      ],
+      "empty_sum_as": 0
+    },
+    {
+      "id": "GAT_ESTOQUE_TOTAL",
+      "target": {
+        "sheet": "GAT",
+        "header": "ESTOQUE TOTAL"
+      },
+      "operation": "sum_current_row_headers",
+      "source": {
+        "sheet": "GAT"
+      },
+      "fields": [
+        "CD07",
+        "CD",
+        "PARCEIRO"
+      ],
+      "empty_sum_as": 0
+    }
+  ],
+  "notes": [
+    "Os campos são sempre encontrados pelo nome atual do cabeçalho, nunca por letra ou posição fixa da coluna.",
+    "Nenhuma coluna de cálculo será gravada na planilha por estas regras; os valores são calculados para exibição no GAT.",
+    "A regra GAT_CD foi registrada literalmente como DEPOSITO começa com CD. Portanto, CD07 também entra no resultado CD. Como ESTOQUE TOTAL soma CD07 + CD + PARCEIRO, esse depósito poderá ser contado duas vezes. Não foi aplicada exclusão que não foi solicitada."
+  ]
+}
