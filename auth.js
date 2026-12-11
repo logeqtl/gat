@@ -566,6 +566,18 @@ function applyMaterialsFilters() {
         const cell = document.createElement("td");
         cell.textContent = formatMaterialsCell(header, record[header]);
         if (cell.textContent) cell.title = cell.textContent;
+
+        const normalizedHeader = normalizeMaterialsSearch(header);
+        const cellValue = Number(record[header]);
+        if (cellValue > 0 && normalizedHeader === "cd" && record.__details?.cd?.length) {
+          cell.classList.add("has-materials-tooltip");
+          cell.dataset.tooltipType = "cd";
+          cell._materialsTooltipDetails = record.__details.cd;
+        } else if (cellValue > 0 && normalizedHeader === "parceiro" && record.__details?.partners?.length) {
+          cell.classList.add("has-materials-tooltip");
+          cell.dataset.tooltipType = "partners";
+          cell._materialsTooltipDetails = record.__details.partners;
+        }
         row.appendChild(cell);
       });
       fragment.appendChild(row);
@@ -728,6 +740,114 @@ document.addEventListener("input", (event) => {
     applyMaterialsFilters();
   }
 });
+
+function formatMaterialsTooltipQuantity(value) {
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? number.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
+    : String(value ?? "0");
+}
+
+function getMaterialsHoverTooltip() {
+  let tooltip = document.getElementById("materialsHoverTooltip");
+  if (!tooltip) {
+    tooltip = document.createElement("div");
+    tooltip.id = "materialsHoverTooltip";
+    tooltip.className = "materials-hover-tooltip";
+    tooltip.hidden = true;
+    tooltip.setAttribute("role", "tooltip");
+    document.body.appendChild(tooltip);
+  }
+  return tooltip;
+}
+
+function addMaterialsTooltipLine(container, text, quantity) {
+  const line = document.createElement("div");
+  line.className = "materials-hover-line";
+  const label = document.createElement("span");
+  label.textContent = text;
+  const value = document.createElement("strong");
+  value.textContent = formatMaterialsTooltipQuantity(quantity);
+  line.append(label, value);
+  container.appendChild(line);
+}
+
+function showMaterialsHoverTooltip(cell) {
+  const type = cell.dataset.tooltipType;
+  const details = cell._materialsTooltipDetails;
+  if (!type || !Array.isArray(details) || !details.length) return;
+
+  const tooltip = getMaterialsHoverTooltip();
+  tooltip.replaceChildren();
+
+  const heading = document.createElement("div");
+  heading.className = "materials-hover-title";
+  heading.textContent = type === "cd" ? "SALDO POR CENTRO" : "DETALHAMENTO DOS PARCEIROS";
+  tooltip.appendChild(heading);
+
+  if (type === "cd") {
+    details.forEach((item) => {
+      addMaterialsTooltipLine(tooltip, item.center || "CENTRO NÃO INFORMADO", item.quantity);
+    });
+  } else {
+    details.forEach((partner) => {
+      const group = document.createElement("section");
+      group.className = "materials-hover-partner";
+      const name = document.createElement("div");
+      name.className = "materials-hover-partner-name";
+      name.textContent = partner.name || "SEM DESCRIÇÃO";
+      group.appendChild(name);
+
+      (partner.locations || []).forEach((location) => {
+        const line = document.createElement("div");
+        line.className = "materials-hover-partner-location";
+        line.textContent = [
+          location.center || "CENTRO NÃO INFORMADO",
+          location.deposit || "DEPÓSITO NÃO INFORMADO",
+          formatMaterialsTooltipQuantity(location.quantity)
+        ].join(" - ");
+        group.appendChild(line);
+      });
+      tooltip.appendChild(group);
+    });
+  }
+
+  tooltip.hidden = false;
+  const cellRect = cell.getBoundingClientRect();
+  const tooltipRect = tooltip.getBoundingClientRect();
+  const margin = 10;
+  let left = cellRect.left;
+  if (left + tooltipRect.width > window.innerWidth - margin) {
+    left = window.innerWidth - tooltipRect.width - margin;
+  }
+  left = Math.max(margin, left);
+
+  let top = cellRect.bottom + 7;
+  if (top + tooltipRect.height > window.innerHeight - margin && cellRect.top > tooltipRect.height + margin) {
+    top = cellRect.top - tooltipRect.height - 7;
+  }
+  top = Math.max(margin, Math.min(top, window.innerHeight - tooltipRect.height - margin));
+  tooltip.style.left = left + "px";
+  tooltip.style.top = top + "px";
+}
+
+function hideMaterialsHoverTooltip() {
+  const tooltip = document.getElementById("materialsHoverTooltip");
+  if (tooltip) tooltip.hidden = true;
+}
+
+document.addEventListener("mouseover", (event) => {
+  const cell = event.target.closest?.("td[data-tooltip-type]");
+  if (cell) showMaterialsHoverTooltip(cell);
+});
+
+document.addEventListener("mouseout", (event) => {
+  const cell = event.target.closest?.("td[data-tooltip-type]");
+  if (cell && !cell.contains(event.relatedTarget)) hideMaterialsHoverTooltip();
+});
+
+document.addEventListener("scroll", hideMaterialsHoverTooltip, true);
+window.addEventListener("resize", hideMaterialsHoverTooltip);
 
 document.addEventListener("click", (event) => {
   const target = event.target;
