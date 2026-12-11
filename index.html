@@ -434,14 +434,12 @@
   .materials-status{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#f8fafc;color:var(--ink-2);font-size:12px}
   .materials-status.error{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
   .materials-status.success{background:#ecfdf5;border-color:#bbf7d0;color:#166534}
-  .materials-table-scroll{width:100%;height:calc(100vh - 250px);min-height:260px;max-height:690px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;overscroll-behavior:contain}
+  .materials-table-scroll{width:100%;height:calc(100vh - 250px);min-height:260px;max-height:690px;overflow:auto;border:0;border-radius:0;background:transparent;overscroll-behavior:contain}
   .materials-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;color:#273449}
-  .materials-table th{position:sticky;top:0;z-index:2;padding:10px 12px;background:#e7eef7;color:#1f3654;text-align:left;font-size:10px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #cbd7e5;border-right:1px solid #d8e1ec}
-  .materials-table td{padding:8px 12px;border-bottom:1px solid #e8edf3;border-right:1px solid #edf1f5;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;background:#fff}
-  .materials-table tbody tr:nth-child(even) td{background:#f8fafc}
-  .materials-table tbody tr:hover td{background:#eef5ff}
-  .materials-table th:last-child,.materials-table td:last-child{border-right:0}
-  .materials-table tbody tr:last-child td{border-bottom:0}
+  .materials-table th{position:sticky;top:0;z-index:2;padding:10px 12px;background:#eaf1fa;color:#1f3654;text-align:left;font-size:10px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;white-space:nowrap;border:0}
+  .materials-table td{padding:9px 12px;border:0;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;background:#fff}
+  .materials-table tbody tr:nth-child(even) td{background:#f4f8fd}
+  .materials-table tbody tr:hover td{background:#edf4fc}
   .materials-footnote{font-size:10px;color:var(--ink-3);padding:0 2px}
   @media(max-width:760px){
     .materials-table-scroll{height:58vh;min-height:220px;max-height:58vh}
@@ -470,9 +468,13 @@
   .materials-global-search button[hidden]{display:none!important}
   .materials-table thead tr:first-child th{top:0;z-index:4;height:36px}
   .materials-table thead tr.filter-row th{top:36px;z-index:3;padding:5px 6px;background:#f8fafc}
-  .materials-column-filter{width:100%;min-width:72px;height:27px;padding:0 7px;border:1px solid #d9e1eb;border-radius:6px;background:#fff;color:#334155;font-size:10px;outline:none}
+  .materials-column-filter-wrap{position:relative;width:100%;min-width:72px}
+  .materials-column-filter{width:100%;height:27px;padding:0 27px 0 7px;border:1px solid #d9e1eb;border-radius:6px;background:#fff;color:#334155;font-size:10px;outline:none}
   .materials-column-filter:focus{border-color:#6f9bd0;box-shadow:0 0 0 2px rgba(59,130,196,.10)}
   .materials-column-filter::placeholder{color:#a1aab8}
+  .materials-column-filter-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:19px;height:19px;padding:0;border:0;border-radius:50%;background:#edf2f8;color:#64748b;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
+  .materials-column-filter-clear:hover{background:#dce7f4;color:#1f3654}
+  .materials-column-filter-clear[hidden]{display:none!important}
   .materials-filter-empty td{text-align:center;padding:20px;color:#64748b;background:#fff!important;font-size:12px}
   @media(max-width:760px){
     .mega.is-materials .mega-head{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:10px 12px;align-items:start}
@@ -927,10 +929,29 @@ const megaData={
 'home':{code:'CENTRAL · VISÃO GERAL',title:'Central de Operações',desc:'Visão consolidada dos módulos SAP cadastrados.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Módulos</div><div class="ms-val">05</div><div class="ms-sub">Cadastrados</div></div><div class="mega-stat"><div class="ms-label">Execuções hoje</div><div class="ms-val">00</div><div class="ms-sub">Nenhuma</div></div><div class="mega-stat"><div class="ms-label">Tempo economizado</div><div class="ms-val">—</div><div class="ms-sub">Aguardando dados</div></div></div><div class="mega-block"><h4>Módulos disponíveis</h4><div class="field"><b>MATERIAIS</b><span><span class="badge ok">Pronto p/ teste</span></span></div><div class="field"><b>MB52 · Estoque</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>CN52N · Reservas</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>MIGO · Movimentação</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>ZMM · Custom</b><span><span class="badge info">Reservado</span></span></div></div>`}
 };
 
+let currentMegaKey = null;
+let materialsPanelCache = null;
+
 function openMega(key){
   const d=megaData[key];if(!d)return;
-  mCode.textContent=d.code;mTitle.textContent=d.title;mDesc.textContent=d.desc;mBody.innerHTML=d.render();
+
+  if (currentMegaKey === 'mi01') {
+    const currentPanel = mBody.querySelector('.materials-panel');
+    if (currentPanel) materialsPanelCache = currentPanel;
+  }
+
+  mCode.textContent=d.code;
+  mTitle.textContent=d.title;
+  mDesc.textContent=d.desc;
+  mBody.innerHTML=d.render();
+
   const isMaterials = key === 'mi01';
+  if (isMaterials && materialsPanelCache) {
+    const placeholder = mBody.querySelector('.materials-panel');
+    if (placeholder) placeholder.replaceWith(materialsPanelCache);
+    else mBody.appendChild(materialsPanelCache);
+  }
+
   mCode.hidden = isMaterials;
   mDesc.hidden = isMaterials;
   const materialsCount = document.getElementById('materialsCount');
@@ -938,10 +959,22 @@ function openMega(key){
   const globalSearch = document.getElementById('materialsGlobalSearch');
   if (globalSearch) globalSearch.hidden = !isMaterials;
   mega.classList.toggle('is-materials', isMaterials);
-  mega.classList.add('show');megaBackdrop.classList.add('show');
-  if(isMaterials)document.dispatchEvent(new CustomEvent('gat:load-materials'));
+  mega.classList.add('show');
+  megaBackdrop.classList.add('show');
+
+  currentMegaKey = key;
+  if (isMaterials && !materialsPanelCache) {
+    document.dispatchEvent(new CustomEvent('gat:load-materials'));
+  }
 }
-function closeMega(){mega.classList.remove('show','is-materials');megaBackdrop.classList.remove('show')}
+function closeMega(){
+  if (currentMegaKey === 'mi01') {
+    const currentPanel = mBody.querySelector('.materials-panel');
+    if (currentPanel) materialsPanelCache = currentPanel;
+  }
+  mega.classList.remove('show','is-materials');
+  megaBackdrop.classList.remove('show');
+}
 document.getElementById('megaClose').addEventListener('click',closeMega);
 megaBackdrop.addEventListener('click',closeMega);
 document.addEventListener('keydown',e=>{
