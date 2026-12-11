@@ -408,6 +408,18 @@
     .dock-item .ill-icon{width:30px;height:30px}
   }
 
+
+  /* Login: ação autoexplicativa somente com ícone ilustrativo */
+  .auth-primary.login-icon-only{
+    width:82px;height:82px;margin:12px auto 0;padding:0;
+    display:grid;place-items:center;border:0;border-radius:50%;
+    background:transparent;color:#17213b;box-shadow:none;
+    font-size:0;letter-spacing:0;gap:0;
+  }
+  .auth-primary.login-icon-only .ill-icon{width:68px;height:68px;display:block;overflow:visible}
+  .auth-primary.login-icon-only:hover{background:transparent;box-shadow:none;transform:scale(1.06);filter:none}
+  .auth-primary.login-icon-only:disabled{background:transparent;opacity:.65;transform:none;cursor:wait}
+  .auth-primary.login-icon-only:focus-visible{outline:2px solid #4385d6;outline-offset:4px}
 </style>
 </head>
 <body>
@@ -457,7 +469,7 @@
         <div class="auth-field"><label for="loginIdentifier">USUÁRIO / E-MAIL</label><input class="auth-input" id="loginIdentifier" name="login" type="text" autocomplete="username" placeholder="SEU USUÁRIO OU E-MAIL" required></div>
         <div class="auth-field"><label for="loginPassword">SENHA</label><div class="auth-input-wrap"><input class="auth-input has-toggle" id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="SUA SENHA" required><button class="auth-toggle" type="button" data-toggle-password="loginPassword" aria-label="Mostrar senha"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-eye"/></svg></button></div></div>
         <div class="auth-forgot"><button class="auth-link" type="button" id="forgotPasswordButton">ESQUECI MINHA SENHA</button></div>
-        <button class="auth-primary" id="loginButton" type="submit"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-login"/></svg>ENTRAR</button>
+        <button class="auth-primary login-icon-only" id="loginButton" type="submit" title="ENTRAR" aria-label="ENTRAR"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-login"/></svg></button>
       </form>
       <div class="auth-footer">Acesso restrito a usuários cadastrados e aprovados.</div>
     </div>
@@ -853,6 +865,6 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
-<script type="module" src="./auth.js?v=20261211-4"></script>
+<script type="module" src="./auth.js?v=20261211-5"></script>
 </body>
 </html>
