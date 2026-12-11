@@ -573,7 +573,7 @@ function applyMaterialsFilters() {
           cell.classList.add("has-materials-tooltip");
           cell.dataset.tooltipType = "cd";
           cell._materialsTooltipDetails = record.__details.cd;
-        } else if (cellValue > 0 && normalizedHeader === "parceiro" && record.__details?.partners?.length) {
+        } else if (cellValue > 0 && normalizedHeader === "parceiras" && record.__details?.partners?.length) {
           cell.classList.add("has-materials-tooltip");
           cell.dataset.tooltipType = "partners";
           cell._materialsTooltipDetails = record.__details.partners;
@@ -755,7 +755,8 @@ function getMaterialsHoverTooltip() {
     tooltip.id = "materialsHoverTooltip";
     tooltip.className = "materials-hover-tooltip";
     tooltip.hidden = true;
-    tooltip.setAttribute("role", "tooltip");
+    tooltip.setAttribute("role", "dialog");
+    tooltip.setAttribute("aria-modal", "false");
     document.body.appendChild(tooltip);
   }
   return tooltip;
@@ -780,33 +781,44 @@ function showMaterialsHoverTooltip(cell) {
   const tooltip = getMaterialsHoverTooltip();
   tooltip.replaceChildren();
 
+  const header = document.createElement("div");
+  header.className = "materials-hover-header";
+
   const heading = document.createElement("div");
   heading.className = "materials-hover-title";
-  heading.textContent = type === "cd" ? "SALDO POR CENTRO" : "DETALHAMENTO DOS PARCEIROS";
-  tooltip.appendChild(heading);
+  heading.textContent = type === "cd" ? "SALDO CD" : "SALDO PARCEIRAS";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "materials-hover-close";
+  closeButton.id = "materialsHoverTooltipClose";
+  closeButton.setAttribute("aria-label", "Fechar janela");
+  closeButton.title = "Fechar";
+  closeButton.textContent = "×";
+
+  header.append(heading, closeButton);
+  tooltip.appendChild(header);
 
   if (type === "cd") {
     details.forEach((item) => {
-      addMaterialsTooltipLine(tooltip, item.center || "CENTRO NÃO INFORMADO", item.quantity);
+      addMaterialsTooltipLine(tooltip, item.deposit || "DEPÓSITO NÃO INFORMADO", item.quantity);
     });
   } else {
     details.forEach((partner) => {
       const group = document.createElement("section");
       group.className = "materials-hover-partner";
+
       const name = document.createElement("div");
       name.className = "materials-hover-partner-name";
       name.textContent = partner.name || "SEM DESCRIÇÃO";
       group.appendChild(name);
 
       (partner.locations || []).forEach((location) => {
-        const line = document.createElement("div");
-        line.className = "materials-hover-partner-location";
-        line.textContent = [
-          location.center || "CENTRO NÃO INFORMADO",
+        addMaterialsTooltipLine(
+          group,
           location.deposit || "DEPÓSITO NÃO INFORMADO",
-          formatMaterialsTooltipQuantity(location.quantity)
-        ].join(" - ");
-        group.appendChild(line);
+          location.quantity
+        );
       });
       tooltip.appendChild(group);
     });
@@ -836,21 +848,20 @@ function hideMaterialsHoverTooltip() {
   if (tooltip) tooltip.hidden = true;
 }
 
-document.addEventListener("mouseover", (event) => {
-  const cell = event.target.closest?.("td[data-tooltip-type]");
-  if (cell) showMaterialsHoverTooltip(cell);
-});
-
-document.addEventListener("mouseout", (event) => {
-  const cell = event.target.closest?.("td[data-tooltip-type]");
-  if (cell && !cell.contains(event.relatedTarget)) hideMaterialsHoverTooltip();
-});
-
-document.addEventListener("scroll", hideMaterialsHoverTooltip, true);
-window.addEventListener("resize", hideMaterialsHoverTooltip);
-
 document.addEventListener("click", (event) => {
   const target = event.target;
+
+  if (target.closest?.("#materialsHoverTooltipClose")) {
+    hideMaterialsHoverTooltip();
+    return;
+  }
+
+  const balanceCell = target.closest?.("td[data-tooltip-type]");
+  if (balanceCell) {
+    showMaterialsHoverTooltip(balanceCell);
+    return;
+  }
+
   if (target.closest?.("#materialsFilterToggle")) {
     const row = document.getElementById("materialsColumnFilterRow");
     const button = document.getElementById("materialsFilterToggle");
