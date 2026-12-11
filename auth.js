@@ -297,16 +297,23 @@ adminModal.addEventListener("click", (event) => {
   if (event.target === adminModal) adminModal.hidden = true;
 });
 
-sheetsTestButton.addEventListener("click", () => {
+function openSheetsTestModal() {
   sheetsTestModal.hidden = false;
+  sheetsTestModal.classList.add("is-open");
   sheetsTestOutput.hidden = true;
   sheetsTestOutput.textContent = "";
   setMessage(sheetsTestMessage, "Clique em TESTAR CONEXÃO para consultar a estrutura da planilha.", "info");
-});
+}
 
-$("#closeSheetsTestModal").addEventListener("click", () => { sheetsTestModal.hidden = true; });
+function closeSheetsTestModal() {
+  sheetsTestModal.classList.remove("is-open");
+  sheetsTestModal.hidden = true;
+}
+
+sheetsTestButton.addEventListener("click", openSheetsTestModal);
+$("#closeSheetsTestModal").addEventListener("click", closeSheetsTestModal);
 sheetsTestModal.addEventListener("click", (event) => {
-  if (event.target === sheetsTestModal) sheetsTestModal.hidden = true;
+  if (event.target === sheetsTestModal) closeSheetsTestModal();
 });
 
 runSheetsTestButton.addEventListener("click", async () => {
