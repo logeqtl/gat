@@ -27,6 +27,10 @@ const sheetsTestModal = $("#sheetsTestModal");
 const sheetsTestMessage = $("#sheetsTestMessage");
 const sheetsTestOutput = $("#sheetsTestOutput");
 const runSheetsTestButton = $("#runSheetsTest");
+const sheetsReadSheet = $("#sheetsReadSheet");
+const runSheetsReadButton = $("#runSheetsRead");
+const sheetsReadOutput = $("#sheetsReadOutput");
+let inspectedSheetNames = [];
 
 function setMessage(target, message, type) {
   target.textContent = message;
@@ -302,6 +306,12 @@ function openSheetsTestModal() {
   sheetsTestModal.classList.add("is-open");
   sheetsTestOutput.hidden = true;
   sheetsTestOutput.textContent = "";
+  sheetsReadOutput.hidden = true;
+  sheetsReadOutput.replaceChildren();
+  sheetsReadSheet.hidden = true;
+  runSheetsReadButton.hidden = true;
+  sheetsReadSheet.replaceChildren();
+  inspectedSheetNames = [];
   setMessage(sheetsTestMessage, "Clique em TESTAR CONEXÃO para consultar a estrutura da planilha.", "info");
 }
 
@@ -351,7 +361,18 @@ runSheetsTestButton.addEventListener("click", async () => {
     });
     sheetsTestOutput.textContent = lines.join("\n");
     sheetsTestOutput.hidden = false;
-    setMessage(sheetsTestMessage, "Conexão estabelecida. A planilha foi consultada sem modificar nenhum dado.", "success");
+    inspectedSheetNames = (result.sheets || []).map((sheet) => sheet.sheet_name);
+    sheetsReadSheet.replaceChildren();
+    inspectedSheetNames.forEach((name) => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      sheetsReadSheet.appendChild(option);
+    });
+    const canRead = inspectedSheetNames.length > 0;
+    sheetsReadSheet.hidden = !canRead;
+    runSheetsReadButton.hidden = !canRead;
+    setMessage(sheetsTestMessage, "Conexão estabelecida. A estrutura foi lida sem modificar nenhum dado. Agora você pode consultar os registros.", "success");
   } catch (error) {
     setMessage(sheetsTestMessage, error.message || "Falha na conexão.", "error");
   } finally {
@@ -359,6 +380,89 @@ runSheetsTestButton.addEventListener("click", async () => {
   }
 });
 
+
+
+runSheetsReadButton.addEventListener("click", async () => {
+  const sheetName = sheetsReadSheet.value;
+  if (!sheetName || !inspectedSheetNames.includes(sheetName)) {
+    setMessage(sheetsTestMessage, "Selecione uma aba válida.", "error");
+    return;
+  }
+
+  setBusy(runSheetsReadButton, true, "LENDO REGISTROS...", "LER DADOS DA ABA");
+  setMessage(sheetsTestMessage, "Consultando os registros da aba " + sheetName + " em modo somente leitura...", "info");
+  sheetsReadOutput.hidden = true;
+  sheetsReadOutput.replaceChildren();
+
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || !session.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
+
+    const response = await fetch(SUPABASE_URL + "/functions/v1/sheets-api", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + session.access_token
+      },
+      body: JSON.stringify({ action: "read", sheet_name: sheetName, start_row: 2, page_size: 100 })
+    });
+
+    let result = {};
+    try { result = await response.json(); } catch { /* resposta sem JSON */ }
+    if (!response.ok) throw new Error(result.message || "Falha ao ler os registros.");
+
+    const headers = Array.isArray(result.headers) ? result.headers : [];
+    const records = Array.isArray(result.records) ? result.records : [];
+
+    const summary = document.createElement("div");
+    summary.className = "sheets-read-summary";
+    summary.textContent = "ABA: " + sheetName + " · REGISTROS LIDOS: " + records.length +
+      (result.next_start_row ? " · Há mais registros disponíveis." : "");
+    sheetsReadOutput.appendChild(summary);
+
+    if (!records.length) {
+      const empty = document.createElement("div");
+      empty.className = "sheets-read-empty";
+      empty.textContent = "A leitura foi concluída. Nenhum registro preenchido foi encontrado abaixo da linha de cabeçalhos.";
+      sheetsReadOutput.appendChild(empty);
+    } else {
+      const table = document.createElement("table");
+      table.className = "sheets-read-table";
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      headers.forEach((name) => {
+        const th = document.createElement("th");
+        th.textContent = name;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      records.forEach((record) => {
+        const tr = document.createElement("tr");
+        headers.forEach((name) => {
+          const td = document.createElement("td");
+          const value = record[name];
+          td.textContent = value === null || value === undefined ? "" : String(value);
+          td.title = td.textContent;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      sheetsReadOutput.appendChild(table);
+    }
+
+    sheetsReadOutput.hidden = false;
+    setMessage(sheetsTestMessage, "Leitura concluída. Nenhum dado foi alterado.", "success");
+  } catch (error) {
+    setMessage(sheetsTestMessage, error.message || "Falha na leitura dos registros.", "error");
+  } finally {
+    setBusy(runSheetsReadButton, false, "LENDO REGISTROS...", "LER DADOS DA ABA");
+  }
+});
 
 async function notifyUserApproval(userId, status) {
   const { data: { session } } = await supabase.auth.getSession();
