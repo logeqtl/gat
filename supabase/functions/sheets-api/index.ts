@@ -473,7 +473,7 @@ Deno.serve(async (request: Request) => {
       // Optional source description used to identify each partner in the hover details.
       // This column can be added later without blocking the MATERIAIS consultation.
       const partnerRuleForDetails = compiledRules.find(
-        (rule) => normalizeHeader(rule.targetHeader) === normalizeHeader("PARCEIRO") &&
+        (rule) => normalizeHeader(rule.targetHeader) === normalizeHeader("PARCEIRAS") &&
           rule.operation === "sum_by_conditions"
       );
       const partnerSumSpec = partnerRuleForDetails
@@ -597,8 +597,7 @@ Deno.serve(async (request: Request) => {
       const cdSourceSheet = cdRuleForDetails
         ? dataSpecs.find((spec) => spec.key === cdRuleForDetails.sumKey)?.sheet || ""
         : "";
-      const cdCenterKey = cdSourceSheet ? sourceHeaderKey(cdSourceSheet, "CENTRO") : null;
-      const partnerCenterKey = partnerSourceSheet ? sourceHeaderKey(partnerSourceSheet, "CENTRO") : null;
+      const cdDepositKey = cdSourceSheet ? sourceHeaderKey(cdSourceSheet, "DEPOSITO") : null;
       const partnerDepositKey = partnerSourceSheet ? sourceHeaderKey(partnerSourceSheet, "DEPOSITO") : null;
 
       const detailJoinKey = (rule: any, rowIndex: number): string | null => {
@@ -616,28 +615,28 @@ Deno.serve(async (request: Request) => {
         return JSON.stringify(joinValues);
       };
 
-      const cdDetailsByJoin = new Map<string, Map<string, { center: string; quantity: number }>>();
+      const cdDetailsByJoin = new Map<string, Map<string, { deposit: string; quantity: number }>>();
       const partnerDetailsByJoin = new Map<string, Map<string, {
         name: string;
-        locations: Map<string, { center: string; deposit: string; quantity: number }>;
+        locations: Map<string, { deposit: string; quantity: number }>;
       }>>();
 
       const detailSourceLength = Math.max(0, ...[...sourceRows.values()].map((values) => values.length));
       for (let rowIndex = 0; rowIndex < detailSourceLength; rowIndex++) {
-        if (cdRuleForDetails && cdCenterKey) {
+        if (cdRuleForDetails && cdDepositKey) {
           const joinKey = detailJoinKey(cdRuleForDetails, rowIndex);
           if (joinKey) {
-            const center = comparable(getSourceCell(cdCenterKey, rowIndex)).trim() || "CENTRO NÃO INFORMADO";
-            const byCenter = cdDetailsByJoin.get(joinKey) || new Map();
-            const centerKey = normalizeValue(center);
-            const current = byCenter.get(centerKey) || { center, quantity: 0 };
+            const deposit = comparable(getSourceCell(cdDepositKey, rowIndex)).trim() || "DEPÓSITO NÃO INFORMADO";
+            const byDeposit = cdDetailsByJoin.get(joinKey) || new Map();
+            const depositKey = normalizeValue(deposit);
+            const current = byDeposit.get(depositKey) || { deposit, quantity: 0 };
             current.quantity += numericValue(getSourceCell(cdRuleForDetails.sumKey, rowIndex));
-            byCenter.set(centerKey, current);
-            cdDetailsByJoin.set(joinKey, byCenter);
+            byDeposit.set(depositKey, current);
+            cdDetailsByJoin.set(joinKey, byDeposit);
           }
         }
 
-        if (partnerRuleForBreakdown && partnerCenterKey && partnerDepositKey) {
+        if (partnerRuleForBreakdown && partnerDepositKey) {
           const joinKey = detailJoinKey(partnerRuleForBreakdown, rowIndex);
           if (joinKey) {
             const descriptionValue = partnerDescriptionKey
@@ -646,7 +645,6 @@ Deno.serve(async (request: Request) => {
             const partnerName = partnerDescriptionKey
               ? (descriptionValue || "SEM DESCRIÇÃO")
               : "DESCRICAO DEP. AINDA NÃO CADASTRADA";
-            const center = comparable(getSourceCell(partnerCenterKey, rowIndex)).trim() || "CENTRO NÃO INFORMADO";
             const deposit = comparable(getSourceCell(partnerDepositKey, rowIndex)).trim() || "DEPÓSITO NÃO INFORMADO";
 
             const byPartner = partnerDetailsByJoin.get(joinKey) || new Map();
@@ -655,14 +653,13 @@ Deno.serve(async (request: Request) => {
               name: partnerName,
               locations: new Map()
             };
-            const locationKey = JSON.stringify([normalizeValue(center), normalizeValue(deposit)]);
-            const currentLocation = currentPartner.locations.get(locationKey) || {
-              center,
+            const depositKey = normalizeValue(deposit);
+            const currentLocation = currentPartner.locations.get(depositKey) || {
               deposit,
               quantity: 0
             };
             currentLocation.quantity += numericValue(getSourceCell(partnerRuleForBreakdown.sumKey, rowIndex));
-            currentPartner.locations.set(locationKey, currentLocation);
+            currentPartner.locations.set(depositKey, currentLocation);
             byPartner.set(partnerKey, currentPartner);
             partnerDetailsByJoin.set(joinKey, byPartner);
           }
