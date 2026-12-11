@@ -22,6 +22,11 @@ const adminAccessButton = $("#adminAccessButton");
 const adminModal = $("#adminModal");
 const adminList = $("#adminList");
 const adminMessage = $("#adminMessage");
+const sheetsTestButton = $("#sheetsTestButton");
+const sheetsTestModal = $("#sheetsTestModal");
+const sheetsTestMessage = $("#sheetsTestMessage");
+const sheetsTestOutput = $("#sheetsTestOutput");
+const runSheetsTestButton = $("#runSheetsTest");
 
 function setMessage(target, message, type) {
   target.textContent = message;
@@ -103,6 +108,7 @@ function showApplication(profile) {
   }
 
   adminAccessButton.hidden = !(profile.role === "admin" && profile.approval_status === "approved");
+  sheetsTestButton.hidden = !(profile.role === "admin" && profile.approval_status === "approved");
 }
 
 async function getOwnProfile(userId) {
@@ -286,9 +292,66 @@ adminAccessButton.addEventListener("click", async () => {
 });
 
 $("#closeAdminModal").addEventListener("click", () => { adminModal.hidden = true; });
+
 adminModal.addEventListener("click", (event) => {
   if (event.target === adminModal) adminModal.hidden = true;
 });
+
+sheetsTestButton.addEventListener("click", () => {
+  sheetsTestModal.hidden = false;
+  sheetsTestOutput.hidden = true;
+  sheetsTestOutput.textContent = "";
+  setMessage(sheetsTestMessage, "Clique em TESTAR CONEXÃO para consultar a estrutura da planilha.", "info");
+});
+
+$("#closeSheetsTestModal").addEventListener("click", () => { sheetsTestModal.hidden = true; });
+sheetsTestModal.addEventListener("click", (event) => {
+  if (event.target === sheetsTestModal) sheetsTestModal.hidden = true;
+});
+
+runSheetsTestButton.addEventListener("click", async () => {
+  setBusy(runSheetsTestButton, true, "CONSULTANDO PLANILHA...", "TESTAR CONEXÃO");
+  setMessage(sheetsTestMessage, "Conectando ao Google Sheets em modo somente leitura...", "info");
+  sheetsTestOutput.hidden = true;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || !session.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
+
+    const response = await fetch(SUPABASE_URL + "/functions/v1/sheets-api", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + session.access_token
+      },
+      body: JSON.stringify({ action: "inspect" })
+    });
+    let result = {};
+    try { result = await response.json(); } catch { /* resposta sem JSON */ }
+    if (!response.ok) throw new Error(result.message || "Falha ao consultar a planilha.");
+
+    const lines = [];
+    lines.push("CONEXÃO: OK");
+    lines.push("PLANILHA: " + (result.spreadsheet_name || "(sem título)"));
+    lines.push("ABAS: " + result.sheet_count);
+    lines.push("");
+    (result.sheets || []).forEach((sheet) => {
+      lines.push("ABA: " + sheet.sheet_name);
+      lines.push("CABEÇALHOS: " + (sheet.headers || []).map((header) => header.name).join(" | "));
+      lines.push("COLUNAS SEM CABEÇALHO: " + ((sheet.blank_header_columns || []).join(", ") || "nenhuma"));
+      lines.push("CABEÇALHOS DUPLICADOS: " + ((sheet.duplicate_headers || []).join(", ") || "nenhum"));
+      lines.push("");
+    });
+    sheetsTestOutput.textContent = lines.join("\n");
+    sheetsTestOutput.hidden = false;
+    setMessage(sheetsTestMessage, "Conexão estabelecida. A planilha foi consultada sem modificar nenhum dado.", "success");
+  } catch (error) {
+    setMessage(sheetsTestMessage, error.message || "Falha na conexão.", "error");
+  } finally {
+    setBusy(runSheetsTestButton, false, "CONSULTANDO PLANILHA...", "TESTAR CONEXÃO");
+  }
+});
+
 
 async function notifyUserApproval(userId, status) {
   const { data: { session } } = await supabase.auth.getSession();
