@@ -449,6 +449,12 @@
     .materials-table td{padding:8px 10px}
   }
 
+
+  .materials-header-count{margin-top:5px;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.7px;color:var(--ink-3);text-transform:uppercase}
+  .materials-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:32px}
+  .materials-status[hidden]{display:none!important}
+  .materials-table-scroll{height:calc(100vh - 190px)}
+  @media(max-width:760px){.materials-table-scroll{height:62vh;min-height:220px;max-height:62vh}}
 </style>
 </head>
 <body>
@@ -742,6 +748,7 @@
     <div>
       <div class="mh-code" id="mCode">MATERIAIS · BASE GAT</div>
       <h2 id="mTitle">MATERIAIS</h2>
+      <div class="materials-header-count" id="materialsCount" hidden>CARREGANDO...</div>
       <div class="mh-desc" id="mDesc">Preparação dos dados para o SAP Fiori · Lançamento físico com 187 itens catalogados.</div>
     </div>
     <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
@@ -852,19 +859,14 @@ const megaData={
   render:()=>`
     <section class="materials-panel">
       <div class="materials-toolbar">
-        <div class="materials-source">
-          <strong>PLANILHA GAT</strong>
-          <span id="materialsCount">Preparando consulta...</span>
-        </div>
         <button class="materials-refresh" id="materialsRefresh" type="button" title="Atualizar dados" aria-label="Atualizar dados">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg>
         </button>
       </div>
-      <div class="materials-status" id="materialsStatus" role="status">Carregando dados da planilha...</div>
+      <div class="materials-status" id="materialsStatus" role="status" hidden></div>
       <div class="materials-table-scroll" id="materialsTableScroll" hidden>
         <table class="materials-table" id="materialsTable"></table>
       </div>
-      <div class="materials-footnote" id="materialsFootnote" hidden></div>
     </section>`
 },
 
@@ -888,8 +890,13 @@ const megaData={
 function openMega(key){
   const d=megaData[key];if(!d)return;
   mCode.textContent=d.code;mTitle.textContent=d.title;mDesc.textContent=d.desc;mBody.innerHTML=d.render();
+  const isMaterials = key === 'mi01';
+  mCode.hidden = isMaterials;
+  mDesc.hidden = isMaterials;
+  const materialsCount = document.getElementById('materialsCount');
+  if (materialsCount) materialsCount.hidden = !isMaterials;
   mega.classList.add('show');megaBackdrop.classList.add('show');
-  if(key==='mi01')document.dispatchEvent(new CustomEvent('gat:load-materials'));
+  if(isMaterials)document.dispatchEvent(new CustomEvent('gat:load-materials'));
 }
 function closeMega(){mega.classList.remove('show');megaBackdrop.classList.remove('show')}
 document.getElementById('megaClose').addEventListener('click',closeMega);
@@ -901,6 +908,6 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
-<script type="module" src="./auth.js?v=20261211-6"></script>
+<script type="module" src="./auth.js?v=20261211-7"></script>
 </body>
 </html>
