@@ -302,6 +302,88 @@ Deno.serve(async (request: Request) => {
       });
     }
 
+    if (action === "append") {
+      const record = body.record;
+      if (!record || typeof record !== "object" || Array.isArray(record) || !Object.keys(record).length) {
+        return reply({ message: "Informe record com os campos a inserir, usando os nomes dos cabeçalhos." }, 400);
+      }
+
+      const headerData = await googleJson(
+        baseUrl + "/values/" + encodeURIComponent(sheetTitle + "!A1:" + MAX_COLUMNS + "1") + "?valueRenderOption=FORMATTED_VALUE",
+        googleToken
+      );
+      const map = makeHeaderMap(headerData.values?.[0] || []);
+      rejectDuplicateHeaders(map);
+
+      const keyHeader = map.byName.get(normalizeHeader("CHAVE"));
+      if (!keyHeader) return reply({ message: "O cabeçalho CHAVE não foi encontrado na aba." }, 400);
+
+      const valuesByHeader = new Map<string, unknown>();
+      for (const [field, value] of Object.entries(record)) {
+        const normalized = normalizeHeader(field);
+        const header = map.byName.get(normalized);
+        if (!header) return reply({ message: "Cabeçalho não encontrado: " + field }, 400);
+        if (value !== null && !["string", "number", "boolean"].includes(typeof value)) {
+          return reply({ message: "Valores devem ser texto, número, booleano ou null." }, 400);
+        }
+        if (valuesByHeader.has(normalized)) return reply({ message: "O registro contém o mesmo cabeçalho mais de uma vez: " + field }, 400);
+        valuesByHeader.set(normalized, value ?? "");
+      }
+
+      const keyValue = valuesByHeader.get(normalizeHeader("CHAVE"));
+      if (keyValue === undefined || comparable(keyValue).trim() === "") {
+        return reply({ message: "Informe um valor não vazio para CHAVE." }, 400);
+      }
+
+      const existingRange = encodeURIComponent(sheetTitle + "!" + keyHeader.column + "2:" + keyHeader.column);
+      const existingData = await googleJson(
+        baseUrl + "/values/" + existingRange + "?valueRenderOption=FORMATTED_VALUE",
+        googleToken
+      );
+      const duplicate = (existingData.values || []).some(
+        (row: unknown[]) => comparable(row[0]) === comparable(keyValue)
+      );
+      if (duplicate) return reply({ message: "Já existe um registro com esta CHAVE. A inclusão foi bloqueada." }, 409);
+
+      const lastIndex = map.headers.reduce((max, header) => Math.max(max, header.index), -1);
+      const rowValues = Array(lastIndex + 1).fill("");
+      for (const header of map.headers) {
+        if (valuesByHeader.has(header.normalized)) {
+          rowValues[header.index] = valuesByHeader.get(header.normalized);
+        }
+      }
+
+      const appendUrl = baseUrl + "/values/" +
+        encodeURIComponent(sheetTitle + "!A:" + MAX_COLUMNS) +
+        ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS";
+      const appended = await googleJson(appendUrl, googleToken, {
+        method: "POST",
+        body: JSON.stringify({ majorDimension: "ROWS", values: [rowValues] })
+      });
+
+      const { error: auditError } = await adminClient.from("sheet_audit_log").insert({
+        actor_id: userData.user.id,
+        sheet_name: sheetName,
+        operation: "INSERT",
+        match_header: keyHeader.name,
+        match_value: comparable(keyValue),
+        before_values: {},
+        after_values: Object.fromEntries(
+          [...valuesByHeader.entries()].map(([normalized, value]) => [map.byName.get(normalized)!.name, value])
+        )
+      });
+
+      return reply({
+        inserted: true,
+        sheet_name: sheetName,
+        match_header: keyHeader.name,
+        match_value: comparable(keyValue),
+        updated_range: appended.updates?.updatedRange || null,
+        audit_recorded: !auditError,
+        audit_warning: auditError?.message || null
+      }, 201);
+    }
+
     if (action === "update") {
       const match = body.match;
       const changes = body.changes;
@@ -324,6 +406,9 @@ Deno.serve(async (request: Request) => {
       rejectDuplicateHeaders(map);
 
       const key = normalizeHeader(match.header);
+      if (key !== normalizeHeader("CHAVE")) {
+        return reply({ message: "A identificação de registros deve utilizar o cabeçalho CHAVE." }, 400);
+      }
       const keyHeader = map.byName.get(key);
       if (!keyHeader) return reply({ message: "Cabeçalho identificador não encontrado: " + match.header }, 400);
 
