@@ -304,9 +304,117 @@
     .df-tile{width:44px;min-width:44px;height:44px}
     .df-tile svg{width:22px;height:22px}
   }
+ 
+  #appRoot[hidden]{display:none!important}
+  .auth-screen{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px 16px;overflow:auto;background:radial-gradient(900px 500px at 0% 0%,rgba(219,231,255,.65),transparent 58%),radial-gradient(700px 420px at 100% 100%,rgba(232,245,239,.72),transparent 60%),linear-gradient(180deg,#f8fafc,#eef2f7)}
+  .auth-card{width:min(520px,100%);background:rgba(255,255,255,.96);border:1px solid rgba(226,232,240,.95);border-radius:26px;box-shadow:0 24px 70px rgba(15,23,42,.13),0 4px 14px rgba(15,23,42,.04);padding:28px 30px 26px;backdrop-filter:blur(18px)}
+  .auth-brand{display:flex;align-items:center;gap:13px;margin-bottom:30px}
+  .auth-brand-mark{width:54px;height:54px;flex:0 0 54px;border-radius:15px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#0f2d62,#1670c8);box-shadow:0 8px 20px rgba(15,45,98,.24)}
+  .auth-brand-mark svg{width:35px;height:35px}
+  .auth-brand-text{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .auth-brand-text b{font-size:20px;letter-spacing:-.45px;color:#17243b}
+  .auth-brand-text span{font-size:10px;letter-spacing:1.1px;color:#8792a3;font-weight:600}
+  .auth-icon-button{margin-left:auto;width:52px;height:52px;border:0;border-radius:15px;display:grid;place-items:center;background:transparent;color:#243553;cursor:pointer;transition:background .18s ease,transform .18s ease}
+  .auth-icon-button:hover{background:#eff5ff;transform:translateY(-1px)}
+  .auth-icon-button svg{width:39px;height:39px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .auth-title{font-size:16px;font-weight:750;letter-spacing:.2px;color:#17243b;margin-bottom:7px}
+  .auth-subtitle{font-size:12px;color:#7b8798;line-height:1.5;margin-bottom:22px}
+  .auth-field{display:flex;flex-direction:column;gap:7px;margin:0 0 16px}
+  .auth-field label{font-size:11px;font-weight:700;letter-spacing:.8px;color:#7d8797;text-transform:uppercase}
+  .auth-input-wrap{position:relative}
+  .auth-input{width:100%;height:52px;border:1px solid #d8dee8;border-radius:15px;padding:0 16px;background:#fff;color:#17243b;font:inherit;font-size:15px;outline:none;transition:border-color .18s ease,box-shadow .18s ease}
+  .auth-input::placeholder{color:#a0a8b5}
+  .auth-input:focus{border-color:#4385d6;box-shadow:0 0 0 3px rgba(0,112,242,.10)}
+  .auth-input.has-toggle{padding-right:54px}
+  .auth-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;color:#657287;cursor:pointer}
+  .auth-toggle:hover{background:#f1f5f9}
+  .auth-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .auth-forgot{display:flex;justify-content:flex-end;margin:-5px 0 18px}
+  .auth-link{border:0;background:none;color:#356cae;font-size:12px;font-weight:650;cursor:pointer}
+  .auth-link:hover{text-decoration:underline}
+  .auth-primary{width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#173b72,#1767b7);color:#fff;font-size:12px;font-weight:800;letter-spacing:1px;box-shadow:0 9px 20px rgba(23,74,132,.22);transition:transform .18s ease,filter .18s ease}
+  .auth-primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .auth-primary:disabled{opacity:.55;cursor:wait;transform:none}
+  .auth-primary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .auth-footer{border-top:1px solid #edf0f5;margin-top:22px;padding-top:17px;text-align:center;color:#8a94a3;font-size:11px}
+  .auth-message{margin:0 0 16px;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.5;border:1px solid transparent}
+  .auth-message.info{background:#eff6ff;color:#245b99;border-color:#dbeafe}
+  .auth-message.success{background:#ecfdf5;color:#08734c;border-color:#bbf7d0}
+  .auth-message.warning{background:#fffbeb;color:#9a5b0b;border-color:#fde68a}
+  .auth-message.error{background:#fef2f2;color:#b42318;border-color:#fecaca}
+  .auth-register-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .auth-register-grid .auth-field{min-width:0}
+  .auth-note{font-size:10px;color:#8c97a7;margin-top:-8px;margin-bottom:14px;line-height:1.45}
+  .admin-access-button,.logout-button{height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:10px;font-weight:750;letter-spacing:.45px;cursor:pointer}
+  .admin-access-button{border-color:#bfd7f4;background:#eff6ff;color:#1d4f91}
+  .admin-access-button:hover,.logout-button:hover{background:#f1f5f9}
+  .admin-modal{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.42);backdrop-filter:blur(5px)}
+  .admin-dialog{width:min(680px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden}
+  .admin-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .admin-dialog-head h2{font-size:16px}
+  .admin-dialog-head p{font-size:11px;color:var(--ink-3);margin-top:4px}
+  .admin-dialog-close{width:32px;height:32px;border:0;border-radius:9px;background:#f1f5f9;font-size:20px;cursor:pointer;color:var(--ink-2)}
+  .admin-dialog-body{overflow:auto;padding:16px 20px 20px}
+  .admin-empty{padding:28px 12px;text-align:center;color:var(--ink-3);font-size:12px}
+  .admin-empty.error{color:var(--danger)}
+  .pending-user{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid #edf0f5}
+  .pending-user-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .pending-user-main b{font-size:13px}.pending-user-main span{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}.pending-user-main small{font-size:10px;color:var(--ink-3)}
+  .pending-user-actions{display:flex;gap:7px;flex-shrink:0}
+  .pending-user-actions button{border:0;border-radius:8px;padding:8px 10px;font-size:9px;font-weight:800;letter-spacing:.4px;cursor:pointer}
+  .pending-user-actions button:disabled{opacity:.5;cursor:wait}
+  .approve-user{background:#dcfce7;color:#166534}.reject-user{background:#fee2e2;color:#991b1b}
+  @media(max-width:560px){
+    .auth-screen{padding:14px 10px}.auth-card{padding:23px 19px 20px;border-radius:22px}
+    .auth-brand{margin-bottom:25px}.auth-brand-text b{font-size:18px}.auth-brand-text span{font-size:8px;letter-spacing:.8px}
+    .auth-register-grid{grid-template-columns:1fr}.pending-user{align-items:flex-start;flex-direction:column}
+    .pending-user-actions{width:100%}.pending-user-actions button{flex:1}
+    .topbar{padding:0 12px}.topbar-right{gap:7px}
+    .admin-access-button,.logout-button{padding:0 8px;font-size:9px}
+  }
+
 </style>
 </head>
 <body>
+<section class="auth-screen" id="authScreen" aria-label="Acesso à plataforma GAT">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M5 13 20 5l15 8-15 8-15-8Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20 20 28l15-8M5 27l15 8 15-8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 17v6m14-6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="auth-brand-text"><b>GAT · Obras AT</b><span>GESTÃO E ANÁLISE OPERACIONAL</span></div>
+      <button class="auth-icon-button" type="button" id="showRegisterButton" title="Adicionar usuário / cadastrar" aria-label="Cadastrar novo usuário"><svg viewBox="0 0 48 48"><circle cx="20" cy="13" r="8"/><path d="M5 41c1-9 7-14 15-14 5 0 9 2 12 6"/><path d="M38 25v16M30 33h16"/></svg></button>
+    </div>
+    <div id="loginPanel">
+      <h1 class="auth-title">ENTRAR NA PLATAFORMA</h1>
+      <p class="auth-subtitle">Informe seu usuário ou e-mail e sua senha para continuar.</p>
+      <div id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
+      <form id="loginForm" novalidate>
+        <div class="auth-field"><label for="loginIdentifier">USUÁRIO / E-MAIL</label><input class="auth-input" id="loginIdentifier" name="login" type="text" autocomplete="username" placeholder="SEU USUÁRIO OU E-MAIL" required></div>
+        <div class="auth-field"><label for="loginPassword">SENHA</label><div class="auth-input-wrap"><input class="auth-input has-toggle" id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="SUA SENHA" required><button class="auth-toggle" type="button" data-toggle-password="loginPassword" aria-label="Mostrar senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="auth-forgot"><button class="auth-link" type="button" id="forgotPasswordButton">ESQUECI MINHA SENHA</button></div>
+        <button class="auth-primary" id="loginButton" type="submit"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>ENTRAR</button>
+      </form>
+      <div class="auth-footer">Acesso restrito a usuários cadastrados e aprovados.</div>
+    </div>
+    <div id="registerPanel" hidden>
+      <h1 class="auth-title">CADASTRO DE USUÁRIO</h1>
+      <p class="auth-subtitle">Preencha seus dados. O acesso será liberado após a confirmação do e-mail e aprovação do administrador.</p>
+      <div id="registerMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
+      <form id="registerForm" novalidate>
+        <div class="auth-register-grid">
+          <div class="auth-field"><label for="registerUsername">USUÁRIO</label><input class="auth-input" id="registerUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="30" placeholder="CRIE SEU USUÁRIO" required></div>
+          <div class="auth-field"><label for="registerPassword">SENHA</label><div class="auth-input-wrap"><input class="auth-input has-toggle" id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="MÍNIMO 8 CARACTERES" required><button class="auth-toggle" type="button" data-toggle-password="registerPassword" aria-label="Mostrar senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+          <div class="auth-field"><label for="registerEmail">E-MAIL</label><input class="auth-input" id="registerEmail" name="email" type="email" autocomplete="email" placeholder="NOME@EMPRESA.COM.BR" required></div>
+          <div class="auth-field"><label for="registerPhone">TELEFONE COM DDD</label><input class="auth-input" id="registerPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="99 987654321" required></div>
+        </div>
+        <p class="auth-note">Informe o DDD e os 9 dígitos do celular. Exemplo: 62 987654321.</p>
+        <button class="auth-primary" id="registerButton" type="submit">SOLICITAR CADASTRO</button>
+        <div class="auth-footer"><button class="auth-link" type="button" id="backToLoginButton">VOLTAR PARA ENTRAR</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+<div id="appRoot" hidden>
+
 
 <header class="topbar">
   <div class="brand">
@@ -317,7 +425,9 @@
   </div>
   <div class="topbar-right">
     <div class="status-pill"><span class="dot"></span>Motor SAP Online</div>
-    <div class="avatar">RC</div>
+    <button class="admin-access-button" id="adminAccessButton" type="button" hidden>ACESSOS</button>
+    <button class="logout-button" id="logoutButton" type="button">SAIR</button>
+    <div class="avatar">US</div>
   </div>
 </header>
 
@@ -554,7 +664,13 @@
     <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div class="mega-body" id="mBody"></div>
-</aside>
+<div class="admin-modal" id="adminModal" hidden>
+  <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <header class="admin-dialog-head"><div><h2 id="adminTitle">APROVAÇÃO DE USUÁRIOS</h2><p>Cadastros aguardando análise do administrador</p></div><button class="admin-dialog-close" type="button" id="closeAdminModal" aria-label="Fechar">×</button></header>
+    <div class="admin-dialog-body"><div id="adminMessage" class="auth-message" role="status" aria-live="polite" hidden></div><div id="adminList"></div></div>
+  </section>
+</div>
+</div>
 
 <script>
 const cards=[...document.querySelectorAll('.cf-card')];
@@ -659,5 +775,6 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
+<script type="module" src="./auth.js"></script>
 </body>
 </html>
