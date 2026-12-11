@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="./img/gat_at.png"><link rel="apple-touch-icon" href="./img/gat_at.png">
 <title>GAT · Obras AT — SAP Central</title>
 <style>
   :root{
     --bg-1:#eef2f7;--bg-2:#f7f9fc;--ink:#0f172a;--ink-2:#475569;--ink-3:#94a3b8;
-    --line:#e2e8f0;--card:#ffffff;--sap:#0070f2;--sap-2:#1d4ed8;--sap-soft:#e6f0ff;
+    --line:#e2e8f0;--card:#ffffff;--ill-stroke:#17213F;--ill-fill:#9DA2AE;--ill-paper:#F7F8FA;--sap:#0070f2;--sap-2:#1d4ed8;--sap-soft:#e6f0ff;
     --ok:#10b981;--warn:#f59e0b;--danger:#ef4444;
     --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 2px 8px rgba(15,23,42,.04);
     --shadow-md:0 8px 24px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04);
@@ -92,12 +93,12 @@
     transition:all .2s ease;
   }
   .dock-item:hover{background:var(--sap-soft);color:var(--sap);transform:scale(1.08)}
-  .dock-item.active{background:var(--sap);color:#fff;box-shadow:0 6px 16px rgba(0,112,242,.35)}
+  .dock-item.active{background:var(--sap-soft);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,112,242,.16)}
   .dock-item.active::after{
     content:'';position:absolute;right:-10px;top:50%;transform:translateY(-50%);
     width:4px;height:20px;border-radius:2px;background:var(--sap);
   }
-  .dock-item svg{width:22px;height:22px}
+  .dock-item .ill-icon{width:32px;height:32px;display:block;overflow:visible}
   .dock-sep{width:36px;height:1px;background:var(--line);margin:4px 0}
 
   /* Tooltip (itens sem submenu) */
@@ -138,7 +139,7 @@
     cursor:pointer;color:var(--ink-2);
     transition:background .18s ease,color .18s ease,transform .18s ease;
   }
-  .df-tile svg{width:22px;height:22px;flex-shrink:0}
+  .df-tile .ill-icon{width:34px;height:34px;flex-shrink:0;display:block;overflow:visible}
   .df-tile span{display:none}
   .df-tile:hover{background:var(--sap-soft);color:var(--sap);transform:scale(1.08)}
 
@@ -204,7 +205,7 @@
     transition:all .2s ease;font-size:12.5px;color:var(--ink-2);
   }
   .cf-sub:hover{background:var(--sap-soft);color:var(--sap-2);border-color:rgba(0,112,242,.2);transform:translateX(3px)}
-  .cf-sub .cs-ico{width:26px;height:26px;border-radius:7px;background:#fff;display:grid;place-items:center;color:var(--sap);flex-shrink:0;box-shadow:var(--shadow-sm)}
+  .cf-sub .cs-ico{width:32px;height:32px;border-radius:9px;background:#fff;display:grid;place-items:center;color:var(--ink);flex-shrink:0;box-shadow:var(--shadow-sm)}\n  .cf-sub .cs-ico .ill-icon{width:24px;height:24px;display:block;overflow:visible}
   .cf-sub .cs-txt{flex:1;display:flex;flex-direction:column;line-height:1.2}
   .cf-sub .cs-txt b{font-size:12px;font-weight:600;color:var(--ink)}
   .cf-sub .cs-txt span{font-size:10px;color:var(--ink-3);margin-top:1px}
@@ -317,7 +318,7 @@
   .auth-brand-text span{font-size:10px;letter-spacing:1.1px;color:#8792a3;font-weight:600}
   .auth-icon-button{margin-left:auto;width:52px;height:52px;border:0;border-radius:15px;display:grid;place-items:center;background:transparent;color:#243553;cursor:pointer;transition:background .18s ease,transform .18s ease}
   .auth-icon-button:hover{background:#eff5ff;transform:translateY(-1px)}
-  .auth-icon-button svg{width:39px;height:39px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .auth-icon-button .ill-icon{width:48px;height:48px;display:block;overflow:visible}
   .auth-title{font-size:16px;font-weight:750;letter-spacing:.2px;color:#17243b;margin-bottom:7px}
   .auth-subtitle{font-size:12px;color:#7b8798;line-height:1.5;margin-bottom:22px}
   .auth-field{display:flex;flex-direction:column;gap:7px;margin:0 0 16px}
@@ -329,14 +330,14 @@
   .auth-input.has-toggle{padding-right:54px}
   .auth-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;color:#657287;cursor:pointer}
   .auth-toggle:hover{background:#f1f5f9}
-  .auth-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .auth-toggle .ill-icon{width:28px;height:28px;display:block;overflow:visible}
   .auth-forgot{display:flex;justify-content:flex-end;margin:-5px 0 18px}
   .auth-link{border:0;background:none;color:#356cae;font-size:12px;font-weight:650;cursor:pointer}
   .auth-link:hover{text-decoration:underline}
   .auth-primary{width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#173b72,#1767b7);color:#fff;font-size:12px;font-weight:800;letter-spacing:1px;box-shadow:0 9px 20px rgba(23,74,132,.22);transition:transform .18s ease,filter .18s ease}
   .auth-primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
   .auth-primary:disabled{opacity:.55;cursor:wait;transform:none}
-  .auth-primary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .auth-primary .ill-icon{width:30px;height:30px;display:block;overflow:visible}
   .auth-footer{border-top:1px solid #edf0f5;margin-top:22px;padding-top:17px;text-align:center;color:#8a94a3;font-size:11px}
   .auth-message{margin:0 0 16px;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.5;border:1px solid transparent}
   .auth-message.info{background:#eff6ff;color:#245b99;border-color:#dbeafe}
@@ -390,12 +391,43 @@
 </style>
 </head>
 <body>
+<!-- Ícones ilustrativos GAT, inspirados no conjunto visual do GoPOSTES -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" id="gatIconSprite">
+<defs>
+<symbol id="gat-home" viewBox="0 0 64 64"><path d="M7 29L32 8l25 21" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 27v28h36V27L32 12 14 27Z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M26 55V38a6 6 0 0 1 12 0v17" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><rect x="18" y="33" width="6" height="7" rx="1.5" fill="var(--ill-fill,#9DA2AE)"/><rect x="40" y="33" width="6" height="7" rx="1.5" fill="var(--ill-fill,#9DA2AE)"/></symbol>
+<symbol id="gat-inventory" viewBox="0 0 64 64"><path d="M17 7h23l12 12v38H17z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M40 7v13h12" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M25 31h18M25 40h12" fill="none" stroke="var(--ill-fill,#9DA2AE)" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="48" r="11" fill="#1f7a4d" stroke="var(--ill-paper,#F7F8FA)" stroke-width="2.5"/><path d="m39 48 3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-stock" viewBox="0 0 64 64"><path d="M7 23 32 10l25 13-25 13L7 23Z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M7 23v25l25 13 25-13V23" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 36v25M20 29l25-13" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round"/><path d="M18 43v9l8 4v-9l-8-4Z" fill="var(--ill-fill,#9DA2AE)"/></symbol>
+<symbol id="gat-reservations" viewBox="0 0 64 64"><rect x="8" y="13" width="48" height="43" rx="7" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M8 26h48" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M20 7v13M44 7v13" stroke="var(--ill-stroke,#17213F)" stroke-width="5" stroke-linecap="round"/><rect x="17" y="33" width="9" height="8" rx="2" fill="var(--ill-fill,#9DA2AE)"/><rect x="30" y="33" width="9" height="8" rx="2" fill="var(--ill-fill,#9DA2AE)"/><path d="m34 48 5 5 10-11" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-movement" viewBox="0 0 64 64"><path d="M10 18h34l-8-8M54 46H20l8 8" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25h39M52 39H13" stroke="var(--ill-fill,#9DA2AE)" stroke-width="5" stroke-linecap="round"/><path d="M17 30v8M47 30v8" stroke="var(--ill-stroke,#17213F)" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="gat-database" viewBox="0 0 64 64"><ellipse cx="32" cy="14" rx="23" ry="9" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M9 14v36c0 5 10 9 23 9s23-4 23-9V14" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M9 27c0 5 10 9 23 9s23-4 23-9M9 40c0 5 10 9 23 9s23-4 23-9" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><path d="M20 20h24" stroke="var(--ill-paper,#F7F8FA)" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="gat-settings" viewBox="0 0 64 64"><path d="M8 17h48M8 32h48M8 47h48" fill="none" stroke="var(--ill-fill,#9DA2AE)" stroke-width="5.5" stroke-linecap="round"/><circle cx="24" cy="17" r="8" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><circle cx="43" cy="32" r="8" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><circle cx="19" cy="47" r="8" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/></symbol>
+<symbol id="gat-create" viewBox="0 0 64 64"><path d="M15 7h25l10 11v39H15z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M40 7v12h10" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><path d="M24 31h18" stroke="var(--ill-fill,#9DA2AE)" stroke-width="4.5" stroke-linecap="round"/><circle cx="46" cy="47" r="13" fill="#1f7a4d" stroke="var(--ill-paper,#F7F8FA)" stroke-width="2.5"/><path d="M46 40v14M39 47h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="gat-edit" viewBox="0 0 64 64"><path d="M12 8h26l10 10v36H12z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M38 8v11h10" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><path d="m24 43 3-10 18-18a5 5 0 0 1 7 7L34 40l-10 3Z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/></symbol>
+<symbol id="gat-checklist" viewBox="0 0 64 64"><rect x="12" y="9" width="40" height="48" rx="5" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><rect x="23" y="5" width="18" height="9" rx="4" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5"/><path d="m20 29 4 4 7-8M35 29h10M20 43l4 4 7-8M35 43h10" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-view" viewBox="0 0 64 64"><path d="M5 32s10-18 27-18 27 18 27 18-10 18-27 18S5 32 5 32Z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="var(--ill-stroke,#17213F)"/></symbol>
+<symbol id="gat-money" viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><circle cx="32" cy="32" r="18" fill="var(--ill-fill,#9DA2AE)" opacity=".75"/><path d="M39 21H28a7 7 0 0 0 0 14h8a7 7 0 0 1 0 14H23M32 15v36" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round"/></symbol>
+<symbol id="gat-export" viewBox="0 0 64 64"><path d="M9 39v12a5 5 0 0 0 5 5h36a5 5 0 0 0 5-5V39" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 8v32M20 28l12 12 12-12" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 48h22" stroke="var(--ill-paper,#F7F8FA)" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="gat-chart" viewBox="0 0 64 64"><path d="M9 8v48h48" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round"/><rect x="17" y="34" width="9" height="16" rx="2" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="2.5"/><rect x="31" y="24" width="9" height="26" rx="2" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="2.5"/><rect x="45" y="13" width="9" height="37" rx="2" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="2.5"/><path d="m16 28 12-9 9 3 14-13" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-calendar" viewBox="0 0 64 64"><rect x="8" y="13" width="48" height="43" rx="7" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M8 26h48M20 7v13M44 7v13" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5" stroke-linecap="round"/><g fill="var(--ill-fill,#9DA2AE)"><rect x="17" y="33" width="8" height="7" rx="2"/><rect x="29" y="33" width="8" height="7" rx="2"/><rect x="41" y="33" width="8" height="7" rx="2"/><rect x="17" y="44" width="8" height="7" rx="2"/><rect x="29" y="44" width="8" height="7" rx="2"/></g></symbol>
+<symbol id="gat-plan" viewBox="0 0 64 64"><path d="M10 9h44v46H10z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M20 20h24M20 30h14M20 40h24" stroke="var(--ill-fill,#9DA2AE)" stroke-width="5" stroke-linecap="round"/><path d="m18 49 8-5 7 3 12-9" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-boxes" viewBox="0 0 64 64"><path d="M7 23 22 15l15 8-15 8L7 23Z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/><path d="M22 31v17L7 40V23M22 31l15-8v17l-15 8" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/><path d="m28 15 14-8 15 8-15 8-14-8Z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 23v17l15-8V15M42 23l-14-8v17l14 8" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/><path d="m22 39 14-8 15 8-15 8-14-8Z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/><path d="M36 47v11M22 39v11l14 8 15-8V39" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5" stroke-linejoin="round"/></symbol>
+<symbol id="gat-order" viewBox="0 0 64 64"><path d="M14 8h36v48H14z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M23 21h18M23 31h18M23 41h11" stroke="var(--ill-fill,#9DA2AE)" stroke-width="5" stroke-linecap="round"/><circle cx="43" cy="46" r="9" fill="#1f7a4d" stroke="var(--ill-paper,#F7F8FA)" stroke-width="2"/><path d="m39 46 3 3 5-6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-request" viewBox="0 0 64 64"><rect x="11" y="9" width="42" height="48" rx="5" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><rect x="23" y="5" width="18" height="9" rx="4" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5"/><path d="M21 27h22M21 36h13" stroke="var(--ill-fill,#9DA2AE)" stroke-width="5" stroke-linecap="round"/><path d="m20 46 6 6 18-18" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-intercompany" viewBox="0 0 64 64"><path d="M5 29 20 18l15 11v27H5zM29 31l15-11 15 11v24H29z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4" stroke-linejoin="round"/><path d="M12 37h7M12 46h7M38 38h7M38 47h7" stroke="var(--ill-fill,#9DA2AE)" stroke-width="4" stroke-linecap="round"/><path d="M19 12h26M39 6l6 6-6 6" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="gat-entry" viewBox="0 0 64 64"><path d="M10 39v11a5 5 0 0 0 5 5h34a5 5 0 0 0 5-5V39" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 7v33M20 28l12 12 12-12" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 47h26" stroke="var(--ill-fill,#9DA2AE)" stroke-width="4.5" stroke-linecap="round"/></symbol>
+<symbol id="gat-exit" viewBox="0 0 64 64"><path d="M10 39v11a5 5 0 0 0 5 5h34a5 5 0 0 0 5-5V39" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 40V7M20 19 32 7l12 12" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 47h26" stroke="var(--ill-fill,#9DA2AE)" stroke-width="4.5" stroke-linecap="round"/></symbol>
+<symbol id="gat-user-plus" viewBox="0 0 64 64"><circle cx="25" cy="17" r="11" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M6 56c1-12 7-19 19-19s18 7 19 19" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round"/><circle cx="48" cy="46" r="12" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="3.5"/><path d="M48 39v14M41 46h14" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linecap="round"/></symbol>
+<symbol id="gat-login" viewBox="0 0 64 64"><path d="M11 7h28v50H11z" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><path d="M25 32h32M46 21l11 11-11 11" fill="none" stroke="var(--ill-stroke,#17213F)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="32" r="2.5" fill="var(--ill-paper,#F7F8FA)"/></symbol>
+<symbol id="gat-eye" viewBox="0 0 64 64"><path d="M5 32s10-18 27-18 27 18 27 18-10 18-27 18S5 32 5 32Z" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="var(--ill-fill,#9DA2AE)" stroke="var(--ill-stroke,#17213F)" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="var(--ill-stroke,#17213F)"/></symbol>
+<symbol id="gat-clock" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="var(--ill-paper,#F7F8FA)" stroke="var(--ill-stroke,#17213F)" stroke-width="4.5"/><path d="M32 17v16l12 8" fill="none" stroke="var(--ill-fill,#9DA2AE)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
 <section class="auth-screen" id="authScreen" aria-label="Acesso à plataforma GAT">
   <div class="auth-card">
     <div class="auth-brand">
-      <div class="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M5 13 20 5l15 8-15 8-15-8Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20 20 28l15-8M5 27l15 8 15-8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 17v6m14-6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <img class="auth-brand-mark" src="./img/gat_at.png" alt="GAT · Obras AT">
       <div class="auth-brand-text"><b>GAT · Obras AT</b><span>GESTÃO E ANÁLISE OPERACIONAL</span></div>
-      <button class="auth-icon-button" type="button" id="showRegisterButton" title="Adicionar usuário / cadastrar" aria-label="Cadastrar novo usuário"><svg viewBox="0 0 48 48"><circle cx="20" cy="13" r="8"/><path d="M5 41c1-9 7-14 15-14 5 0 9 2 12 6"/><path d="M38 25v16M30 33h16"/></svg></button>
+      <button class="auth-icon-button" type="button" id="showRegisterButton" title="Adicionar usuário / cadastrar" aria-label="Cadastrar novo usuário"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-user-plus"/></svg></button>
     </div>
     <div id="loginPanel">
       <h1 class="auth-title">ENTRAR NA PLATAFORMA</h1>
@@ -403,9 +435,9 @@
       <div id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
       <form id="loginForm" novalidate>
         <div class="auth-field"><label for="loginIdentifier">USUÁRIO / E-MAIL</label><input class="auth-input" id="loginIdentifier" name="login" type="text" autocomplete="username" placeholder="SEU USUÁRIO OU E-MAIL" required></div>
-        <div class="auth-field"><label for="loginPassword">SENHA</label><div class="auth-input-wrap"><input class="auth-input has-toggle" id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="SUA SENHA" required><button class="auth-toggle" type="button" data-toggle-password="loginPassword" aria-label="Mostrar senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="auth-field"><label for="loginPassword">SENHA</label><div class="auth-input-wrap"><input class="auth-input has-toggle" id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="SUA SENHA" required><button class="auth-toggle" type="button" data-toggle-password="loginPassword" aria-label="Mostrar senha"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-eye"/></svg></button></div></div>
         <div class="auth-forgot"><button class="auth-link" type="button" id="forgotPasswordButton">ESQUECI MINHA SENHA</button></div>
-        <button class="auth-primary" id="loginButton" type="submit"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>ENTRAR</button>
+        <button class="auth-primary" id="loginButton" type="submit"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-login"/></svg>ENTRAR</button>
       </form>
       <div class="auth-footer">Acesso restrito a usuários cadastrados e aprovados.</div>
     </div>
@@ -453,28 +485,28 @@
   </button>
 
   <div class="dock-item active" data-target="home" title="Central">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-home"/></svg>
     <span class="tip">Central</span>
   </div>
 
   <div class="dock-item" data-target="mi01" title="MI01 · Inventário">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/><path d="M14 3v3a1 1 0 001 1h3"/></svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-inventory"/></svg>
     <div class="dock-fly">
       <div class="dock-fly-panel">
         <div class="df-tile" data-sub="mi01-create" title="Criar documento de inventário">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-create"/></svg>
           <span>Criar</span>
         </div>
         <div class="df-tile" data-sub="mi01-change" title="Modificar documento">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-edit"/></svg>
           <span>Modificar</span>
         </div>
         <div class="df-tile" data-sub="mi04" title="Lançar contagem · MI04">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-checklist"/></svg>
           <span>Contagem</span>
         </div>
         <div class="df-tile" data-sub="mi21" title="Exibir documento · MI21">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><circle cx="11.5" cy="13.5" r="2.5"/><path d="M13.5 15.5L16 18"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-view"/></svg>
           <span>Exibir</span>
         </div>
       </div>
@@ -482,19 +514,19 @@
   </div>
 
   <div class="dock-item" data-target="mb52" title="MB52 · Estoque">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-stock"/></svg>
     <div class="dock-fly">
       <div class="dock-fly-panel">
         <div class="df-tile" data-sub="mb52-list" title="Lista de estoques">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M3 9v7l9 5 9-5V9"/><path d="M12 14v7"/><path d="M7.5 11.5v7M16.5 11.5v7"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-stock"/></svg>
           <span>Lista</span>
         </div>
         <div class="df-tile" data-sub="mb52-val" title="Valores em estoque">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5H10.5a2 2 0 000 4h3a2 2 0 010 4H9"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-money"/></svg>
           <span>Valores</span>
         </div>
         <div class="df-tile" data-sub="mb52-exp" title="Exportar para Excel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-export"/></svg>
           <span>Exportar</span>
         </div>
       </div>
@@ -502,19 +534,19 @@
   </div>
 
   <div class="dock-item" data-target="cn52n" title="CN52N · Reservas">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-14a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V6a2 2 0 00-2-2z"/><path d="M8 9h8M8 13h5"/></svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-reservations"/></svg>
     <div class="dock-fly">
       <div class="dock-fly-panel">
         <div class="df-tile" data-sub="cn52n-analise" title="Análise por PEP">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/><circle cx="7" cy="14" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="15" cy="14" r="1"/><circle cx="20" cy="8" r="1"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-chart"/></svg>
           <span>PEP</span>
         </div>
         <div class="df-tile" data-sub="cn52n-mat" title="Reservas por material">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/><path d="M13 13h4M13 17h4"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-boxes"/></svg>
           <span>Material</span>
         </div>
         <div class="df-tile" data-sub="cn52n-quit" title="Baixar reservas">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-14a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V6a2 2 0 00-2-2z"/><path d="M9 11l2.5 2.5L16 9"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-checklist"/></svg>
           <span>Baixar</span>
         </div>
       </div>
@@ -522,23 +554,23 @@
   </div>
 
   <div class="dock-item" data-target="migo" title="MIGO · Movimentação">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-2-3"/><path d="M17 17H5l2 3"/><path d="M3 11h14M21 13H7"/></svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-movement"/></svg>
     <div class="dock-fly">
       <div class="dock-fly-panel">
         <div class="df-tile" data-sub="migo-entry" title="Entrada de material">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8.5 9.5L12 13l3.5-3.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-entry"/></svg>
           <span>Entrada</span>
         </div>
         <div class="df-tile" data-sub="migo-out" title="Saída de material">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13V3M8.5 6.5L12 3l3.5 3.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-exit"/></svg>
           <span>Saída</span>
         </div>
         <div class="df-tile" data-sub="migo-transf" title="Transferência entre depósitos">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M21 7H8a4 4 0 00-4 4v1"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h13a4 4 0 004-4v-1"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-intercompany"/></svg>
           <span>Transf.</span>
         </div>
         <div class="df-tile" data-sub="migo-display" title="Exibir documento de movimentação">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-view"/></svg>
           <span>Exibir</span>
         </div>
       </div>
@@ -548,26 +580,22 @@
   <div class="dock-sep"></div>
 
   <div class="dock-item" data-target="database" title="Base de Dados">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2" y="2.5" width="20" height="5.5" rx="2.5"/>
-      <rect x="2" y="9.25" width="20" height="5.5" rx="2.5"/>
-      <rect x="2" y="16" width="20" height="5.5" rx="2.5"/>
-    </svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-database"/></svg>
     <div class="dock-fly">
       <div class="dock-fly-panel">
-        <div class="df-tile" data-sub="database-consumo" title="Consumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 6-7"/></svg><span>Consumo</span></div>
-        <div class="df-tile" data-sub="database-reservas" title="Reservas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h6"/></svg><span>Reservas</span></div>
-        <div class="df-tile" data-sub="database-plano" title="Plano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Plano</span></div>
-        <div class="df-tile" data-sub="database-estoque" title="Estoque Geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg><span>Estoque Geral</span></div>
-        <div class="df-tile" data-sub="database-pedidos" title="Pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-3-6 3z"/><path d="M9 8h6M9 12h6"/></svg><span>Pedidos</span></div>
-        <div class="df-tile" data-sub="database-requisicoes" title="Requisições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/></svg><span>Requisições</span></div>
-        <div class="df-tile" data-sub="database-intercompany" title="Intercompany"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h14l-3-3M17 17H3l3 3"/><path d="M21 7l-4 4M3 17l4-4"/></svg><span>Intercompany</span></div>
+        <div class="df-tile" data-sub="database-consumo" title="Consumo"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-chart"/></svg><span>Consumo</span></div>
+        <div class="df-tile" data-sub="database-reservas" title="Reservas"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-calendar"/></svg><span>Reservas</span></div>
+        <div class="df-tile" data-sub="database-plano" title="Plano"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-plan"/></svg><span>Plano</span></div>
+        <div class="df-tile" data-sub="database-estoque" title="Estoque Geral"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-boxes"/></svg><span>Estoque Geral</span></div>
+        <div class="df-tile" data-sub="database-pedidos" title="Pedidos"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-order"/></svg><span>Pedidos</span></div>
+        <div class="df-tile" data-sub="database-requisicoes" title="Requisições"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-request"/></svg><span>Requisições</span></div>
+        <div class="df-tile" data-sub="database-intercompany" title="Intercompany"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-intercompany"/></svg><span>Intercompany</span></div>
       </div>
     </div>
   </div>
 
   <div class="dock-item" data-target="cfg" title="Configurações">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+    <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-settings"/></svg>
     <span class="tip">Configurações</span>
   </div>
 </nav>
@@ -588,7 +616,7 @@
       <div class="cf-card" data-pos="-2" data-id="home">
         <div class="cf-code">CENTRAL · VISÃO GERAL</div><div class="cf-title">Central de Operações</div>
         <div class="cf-desc">Acesso aos módulos e às áreas de consulta da operação em um único ambiente.</div>
-        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg></div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-home"/></svg></div>
         <div class="cf-subs"><div class="cf-sub" data-sub="home"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div><div class="cs-txt"><b>Visão geral</b><span>Resumo dos módulos disponíveis</span></div><div class="cs-arrow">→</div></div></div>
         <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
         <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
@@ -597,7 +625,7 @@
       <div class="cf-card" data-pos="-1" data-id="cn52n">
         <div class="cf-code">CN52N · RESERVAS</div><div class="cf-title">Análise de Necessidades</div>
         <div class="cf-desc">Consulta e validação de reservas vinculadas a elementos PEP.</div>
-        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-14a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V6a2 2 0 00-2-2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-reservations"/></svg></div>
         <div class="cf-subs">
           <div class="cf-sub" data-sub="cn52n-analise"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg></div><div class="cs-txt"><b>Análise por PEP</b><span>Visão consolidada</span></div><div class="cs-arrow">→</div></div>
           <div class="cf-sub" data-sub="cn52n-mat"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg></div><div class="cs-txt"><b>Por material</b><span>Agrupamento por item</span></div><div class="cs-arrow">→</div></div>
@@ -610,7 +638,7 @@
       <div class="cf-card active" data-pos="0" data-id="mi01">
         <div class="cf-code">MI01 · INVENTÁRIO</div><div class="cf-title">Criar Documento</div>
         <div class="cf-desc">Preparação dos dados para o SAP Fiori. Lançamento físico com 187 itens catalogados.</div>
-        <div class="cf-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/><path d="M14 3v3a1 1 0 001 1h3"/></svg></div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-inventory"/></svg></div>
         <div class="cf-subs">
           <div class="cf-sub" data-sub="mi01-create"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div><div class="cs-txt"><b>Criar documento</b><span>Novo inventário</span></div><div class="cs-arrow">→</div></div>
           <div class="cf-sub" data-sub="mi01-change"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div><div class="cs-txt"><b>Modificar</b><span>Editar documento existente</span></div><div class="cs-arrow">→</div></div>
@@ -624,7 +652,7 @@
       <div class="cf-card" data-pos="1" data-id="mb52">
         <div class="cf-code">MB52 · ESTOQUE</div><div class="cf-title">Consulta de Materiais</div>
         <div class="cf-desc">Visualização de saldo por material, centro e depósito, com filtros avançados.</div>
-        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-stock"/></svg></div>
         <div class="cf-subs">
           <div class="cf-sub" data-sub="mb52-list"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div><div class="cs-txt"><b>Lista de estoques</b><span>Consulta completa</span></div><div class="cs-arrow">→</div></div>
           <div class="cf-sub" data-sub="mb52-val"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="cs-txt"><b>Valores em estoque</b><span>Visão financeira</span></div><div class="cs-arrow">→</div></div>
@@ -637,7 +665,7 @@
       <div class="cf-card" data-pos="2" data-id="migo">
         <div class="cf-code">MIGO · MOVIMENTAÇÃO</div><div class="cf-title">Lançamento de Materiais</div>
         <div class="cf-desc">Entradas, saídas e transferências com validação de tipo de movimento.</div>
-        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-2-3"/><path d="M17 17H5l2 3"/><path d="M3 11h14M21 13H7"/></svg></div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-movement"/></svg></div>
         <div class="cf-subs">
           <div class="cf-sub" data-sub="migo-entry"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div class="cs-txt"><b>Entrada</b><span>Recebimento de material</span></div><div class="cs-arrow">→</div></div>
           <div class="cf-sub" data-sub="migo-out"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div class="cs-txt"><b>Saída</b><span>Baixa de material</span></div><div class="cs-arrow">→</div></div>
@@ -651,7 +679,7 @@
       <div class="cf-card" data-pos="3" data-id="database">
         <div class="cf-code">BASE DE DADOS · INFORMAÇÕES</div><div class="cf-title">Base de Dados</div>
         <div class="cf-desc">Centralização das bases de consumo, reservas, planejamento, estoque e movimentações.</div>
-        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="20" height="5.5" rx="2.5"/><rect x="2" y="9.25" width="20" height="5.5" rx="2.5"/><rect x="2" y="16" width="20" height="5.5" rx="2.5"/></svg></div>
+        <div class="cf-icon"><svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-database"/></svg></div>
         <div class="cf-subs">
           <div class="cf-sub" data-sub="database-consumo"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Consumo</b><span>Consulta de consumo</span></div><div class="cs-arrow">→</div></div>
           <div class="cf-sub" data-sub="database-reservas"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Reservas</b><span>Consulta de reservas</span></div><div class="cs-arrow">→</div></div>
