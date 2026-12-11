@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAT · Obras AT — SAP Central</title>
+<style>
+  :root{
+    --bg-1:#eef2f7;--bg-2:#f7f9fc;--ink:#0f172a;--ink-2:#475569;--ink-3:#94a3b8;
+    --line:#e2e8f0;--card:#ffffff;--sap:#0070f2;--sap-2:#1d4ed8;--sap-soft:#e6f0ff;
+    --ok:#10b981;--warn:#f59e0b;--danger:#ef4444;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 2px 8px rgba(15,23,42,.04);
+    --shadow-md:0 8px 24px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04);
+    --shadow-lg:0 24px 60px rgba(15,23,42,.18),0 8px 20px rgba(15,23,42,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter','Segoe UI',system-ui,sans-serif;color:var(--ink);
+    background:radial-gradient(1200px 600px at 10% -10%,#dbe7ff 0%,transparent 60%),
+               radial-gradient(900px 500px at 110% 10%,#e8f5ef 0%,transparent 55%),
+               linear-gradient(180deg,var(--bg-2),var(--bg-1));
+    overflow:hidden;-webkit-font-smoothing:antialiased;
+  }
+
+  /* ===== Top bar ===== */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;height:56px;z-index:80;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;
+    background:rgba(255,255,255,.7);backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(226,232,240,.7);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-logo{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(135deg,var(--sap),var(--sap-2));
+    display:grid;place-items:center;color:#fff;
+    box-shadow:0 6px 18px rgba(0,112,242,.35);
+  }
+  .brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .brand-text b{font-size:14px;letter-spacing:.2px}
+  .brand-text span{font-size:10px;color:var(--ink-3);letter-spacing:1.5px;text-transform:uppercase}
+  .topbar-right{display:flex;align-items:center;gap:14px}
+  .status-pill{
+    display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+    background:rgba(16,185,129,.1);color:#047857;font-size:11px;font-weight:600;
+  }
+  .status-pill .dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;
+    border:2px solid #fff;box-shadow:var(--shadow-sm);
+  }
+
+  /* ===== Menu dock (recolhido) + alça ===== */
+  .dock{
+    position:fixed;left:-72px;top:50%;transform:translateY(-50%);
+    width:72px;z-index:70;
+    background:rgba(255,255,255,.98);
+    backdrop-filter:blur(20px);
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:var(--shadow-lg);
+    display:flex;flex-direction:column;align-items:center;
+    padding:12px 0;gap:4px;
+    transition:left .38s cubic-bezier(.2,.8,.2,1);
+  }
+  .dock.open{left:12px}
+
+  .dock-handle{
+    position:absolute;right:-15px;top:50%;transform:translateY(-50%);
+    width:15px;height:58px;
+    border-radius:0 10px 10px 0;
+    background:rgba(255,255,255,.98);
+    border:1px solid var(--line);border-left:none;
+    display:grid;place-items:center;cursor:pointer;
+    box-shadow:4px 0 10px rgba(15,23,42,.08);
+    color:var(--ink-3);
+    transition:color .2s ease;
+  }
+  .dock-handle:hover{color:var(--ink)}
+  .dock-handle svg{width:9px;height:9px;transition:transform .35s ease}
+  .dock.open .dock-handle svg{transform:rotate(180deg)}
+
+  .dock-item{
+    position:relative;
+    width:44px;height:44px;border-radius:12px;
+    display:grid;place-items:center;cursor:pointer;
+    color:var(--ink-2);
+    transition:all .2s ease;
+  }
+  .dock-item:hover{background:var(--sap-soft);color:var(--sap);transform:scale(1.08)}
+  .dock-item.active{background:var(--sap);color:#fff;box-shadow:0 6px 16px rgba(0,112,242,.35)}
+  .dock-item.active::after{
+    content:'';position:absolute;right:-10px;top:50%;transform:translateY(-50%);
+    width:4px;height:20px;border-radius:2px;background:var(--sap);
+  }
+  .dock-item svg{width:22px;height:22px}
+  .dock-sep{width:36px;height:1px;background:var(--line);margin:4px 0}
+
+  /* Tooltip (itens sem submenu) */
+  .dock-item .tip{
+    position:absolute;left:58px;top:50%;transform:translateY(-50%) translateX(-6px);
+    background:var(--ink);color:#fff;padding:5px 10px;border-radius:6px;
+    font-size:11px;font-weight:500;white-space:nowrap;
+    opacity:0;pointer-events:none;transition:all .2s ease;
+    box-shadow:var(--shadow-md);z-index:5;
+  }
+  .dock-item .tip::before{
+    content:'';position:absolute;left:-4px;top:50%;transform:translateY(-50%) rotate(45deg);
+    width:6px;height:6px;background:var(--ink);
+  }
+  .dock-item:hover .tip{opacity:1;transform:translateY(-50%) translateX(0)}
+
+  /* ===== Flyout de submenu — formato do HTML base: painel horizontal com tiles de ícone + rótulo ===== */
+  .dock-fly{
+    position:absolute;left:100%;top:50%;
+    transform:translateY(-50%) translateX(-6px);
+    padding-left:14px; /* ponte de hover entre ícone e painel */
+    opacity:0;pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease;
+    z-index:20;
+  }
+  .dock-item:hover .dock-fly{opacity:1;pointer-events:auto;transform:translateY(-50%) translateX(0)}
+  .dock-fly-panel{
+    display:flex;align-items:center;gap:4px;
+    height:52px;
+    background:rgba(255,255,255,.98);backdrop-filter:blur(20px);
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow-lg);
+    padding:3px 8px;
+  }
+  .df-tile{
+    width:44px;min-width:44px;height:44px;padding:0;border-radius:12px;
+    display:grid;place-items:center;
+    cursor:pointer;color:var(--ink-2);
+    transition:background .18s ease,color .18s ease,transform .18s ease;
+  }
+  .df-tile svg{width:22px;height:22px;flex-shrink:0}
+  .df-tile span{display:none}
+  .df-tile:hover{background:var(--sap-soft);color:var(--sap);transform:scale(1.08)}
+
+  /* ===== Main stage ===== */
+  .stage{
+    position:fixed;top:56px;left:0;right:0;bottom:0;
+    display:flex;flex-direction:column;padding:16px 20px 12px;
+  }
+  .stage-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+  .stage-title{font-size:20px;font-weight:700;letter-spacing:-.4px}
+  .stage-title small{display:block;font-size:11px;color:var(--ink-3);font-weight:400;margin-top:3px;letter-spacing:0}
+  .kpi-row{display:flex;gap:8px}
+  .kpi{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:8px 14px;min-width:100px;box-shadow:var(--shadow-sm);
+  }
+  .kpi b{font-size:16px;font-weight:700;color:var(--ink)}
+  .kpi span{display:block;font-size:9px;color:var(--ink-3);text-transform:uppercase;letter-spacing:1.2px;margin-top:1px}
+
+  /* ===== CoverFlow ===== */
+  .coverflow-wrap{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    position:relative;perspective:1400px;min-height:0;
+  }
+  .coverflow{position:relative;width:100%;height:100%;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center}
+
+  .cf-card{
+    position:absolute;width:300px;height:460px;
+    background:var(--card);border-radius:22px;
+    box-shadow:var(--shadow-lg);border:1px solid rgba(255,255,255,.6);
+    padding:22px 22px 46px;cursor:pointer;
+    transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .5s ease,box-shadow .4s ease,width .5s ease;
+    transform-origin:center center;display:flex;flex-direction:column;overflow:hidden;
+  }
+  .cf-card::before{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(160deg,rgba(255,255,255,.4),transparent 40%);
+    pointer-events:none;border-radius:22px;
+  }
+  .cf-card .cf-code{font-size:9px;letter-spacing:2.5px;color:var(--ink-3);font-weight:700;text-transform:uppercase}
+  .cf-card .cf-title{font-size:18px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
+  .cf-card .cf-desc{font-size:12px;color:var(--ink-2);line-height:1.5;margin-top:8px}
+  .cf-card .cf-icon{
+    width:72px;height:72px;border-radius:18px;margin-top:auto;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--sap-soft),#fff);color:var(--sap);
+    box-shadow:inset 0 0 0 1px rgba(0,112,242,.12);
+  }
+  .cf-card.active{width:420px;height:460px;padding:26px 26px 46px;background:linear-gradient(160deg,#ffffff,#f8fafc)}
+  .cf-card.active .cf-code{font-size:10px}
+  .cf-card.active .cf-title{font-size:22px;margin-top:8px}
+  .cf-card.active .cf-desc{font-size:12.5px;margin-top:10px}
+  .cf-card.active .cf-icon{width:64px;height:64px;border-radius:16px;margin-top:12px}
+  .cf-subs{
+    margin-top:12px;display:flex;flex-direction:column;gap:5px;
+    opacity:0;transform:translateY(8px);
+    transition:opacity .4s ease .15s,transform .4s ease .15s;pointer-events:none;
+  }
+  .cf-card.active .cf-subs{opacity:1;transform:translateY(0);pointer-events:auto}
+  .cf-sub{
+    display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;
+    background:var(--bg-2);border:1px solid var(--line);cursor:pointer;
+    transition:all .2s ease;font-size:12.5px;color:var(--ink-2);
+  }
+  .cf-sub:hover{background:var(--sap-soft);color:var(--sap-2);border-color:rgba(0,112,242,.2);transform:translateX(3px)}
+  .cf-sub .cs-ico{width:26px;height:26px;border-radius:7px;background:#fff;display:grid;place-items:center;color:var(--sap);flex-shrink:0;box-shadow:var(--shadow-sm)}
+  .cf-sub .cs-txt{flex:1;display:flex;flex-direction:column;line-height:1.2}
+  .cf-sub .cs-txt b{font-size:12px;font-weight:600;color:var(--ink)}
+  .cf-sub .cs-txt span{font-size:10px;color:var(--ink-3);margin-top:1px}
+  .cf-sub .cs-arrow{color:var(--ink-3);transition:transform .2s ease}
+  .cf-sub:hover .cs-arrow{transform:translateX(3px);color:var(--sap)}
+
+  .cf-arrow{
+    position:absolute;bottom:14px;
+    background:none;border:none;padding:4px 6px;cursor:pointer;
+    color:var(--ink-3);display:grid;place-items:center;
+    transition:color .2s ease,transform .2s ease,opacity .3s ease;
+    z-index:2;
+  }
+  .cf-arrow.prev{left:16px}
+  .cf-arrow.next{right:16px}
+  .cf-arrow svg{width:18px;height:18px}
+  .cf-arrow:hover{color:var(--ink-2)}
+  .cf-arrow.prev:hover{transform:translateX(-2px)}
+  .cf-arrow.next:hover{transform:translateX(2px)}
+  .cf-card:not(.active) .cf-arrow{opacity:.5}
+
+  .cf-card[data-pos="-2"]{transform:translateX(-500px) translateZ(-320px) rotateY(45deg) scale(.75);opacity:.3;filter:blur(1.5px)}
+  .cf-card[data-pos="-1"]{transform:translateX(-270px) translateZ(-140px) rotateY(30deg) scale(.88);opacity:.75}
+  .cf-card[data-pos="0"]{transform:translateX(0) translateZ(0) rotateY(0) scale(1);opacity:1;z-index:5}
+  .cf-card[data-pos="1"]{transform:translateX(270px) translateZ(-140px) rotateY(-30deg) scale(.88);opacity:.75}
+  .cf-card[data-pos="2"]{transform:translateX(500px) translateZ(-320px) rotateY(-45deg) scale(.75);opacity:.3;filter:blur(1.5px)}
+  .cf-card[data-pos="hidden"]{transform:translateX(0) translateZ(-600px) scale(.5);opacity:0;pointer-events:none}
+
+  /* ===== Mega Card ===== */
+  .mega-backdrop{
+    position:fixed;inset:0;z-index:85;
+    background:rgba(15,23,42,.4);backdrop-filter:blur(8px);
+    opacity:0;pointer-events:none;transition:opacity .4s ease;
+  }
+  .mega-backdrop.show{opacity:1;pointer-events:auto}
+  .mega{
+    position:fixed;top:12px;left:12px;right:12px;bottom:12px;
+    background:var(--card);border-radius:24px;
+    box-shadow:0 40px 100px rgba(15,23,42,.25),0 10px 30px rgba(15,23,42,.1);
+    border:1px solid rgba(255,255,255,.8);
+    z-index:90;transform:scale(.96) translateY(12px);opacity:0;pointer-events:none;
+    transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s ease;
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .mega.show{transform:scale(1) translateY(0);opacity:1;pointer-events:auto}
+  .mega-head{
+    padding:20px 28px 16px;border-bottom:1px solid var(--line);
+    display:flex;align-items:flex-start;justify-content:space-between;
+    background:linear-gradient(180deg,#fafbfd,#fff);
+  }
+  .mega-head .mh-code{font-size:10px;letter-spacing:2.5px;color:var(--sap);font-weight:700;text-transform:uppercase}
+  .mega-head h2{font-size:22px;font-weight:700;letter-spacing:-.4px;margin-top:4px}
+  .mega-head .mh-desc{font-size:12px;color:var(--ink-2);margin-top:4px;max-width:600px;line-height:1.4}
+  .mega-close{
+    width:36px;height:36px;border-radius:10px;background:var(--bg-1);border:1px solid var(--line);
+    cursor:pointer;display:grid;place-items:center;color:var(--ink-2);transition:all .2s ease;flex-shrink:0;
+  }
+  .mega-close:hover{background:var(--danger);color:#fff;border-color:var(--danger);transform:rotate(90deg)}
+  .mega-body{flex:1;overflow-y:auto;padding:20px 28px 24px}
+  .mega-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  .mega-stat{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .mega-stat .ms-label{font-size:9px;letter-spacing:1.5px;color:var(--ink-3);text-transform:uppercase;font-weight:700}
+  .mega-stat .ms-val{font-size:20px;font-weight:700;margin-top:4px;color:var(--ink)}
+  .mega-stat .ms-sub{font-size:10px;color:var(--ink-3);margin-top:1px}
+  .mega-block{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+  .mega-block h4{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .mega-block h4::before{content:'';width:3px;height:12px;border-radius:2px;background:var(--sap)}
+  .field{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .field:last-child{border:none}
+  .field b{color:var(--ink-2);font-weight:500}
+  .field span{color:var(--ink);font-weight:600}
+  .mega-table{width:100%;border-collapse:collapse;font-size:12px}
+  .mega-table th{text-align:left;padding:8px 10px;background:var(--bg-1);color:var(--ink-3);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;border-bottom:1px solid var(--line)}
+  .mega-table td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--ink-2)}
+  .mega-table tr:hover td{background:rgba(0,112,242,.03)}
+  .mega-cta{
+    display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:10px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--sap),var(--sap-2));color:#fff;font-weight:600;font-size:12.5px;letter-spacing:.3px;
+    box-shadow:0 8px 20px rgba(0,112,242,.35);transition:transform .2s ease;margin-top:6px;
+  }
+  .mega-cta:hover{transform:translateY(-2px)}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:600}
+  .badge.ok{background:rgba(16,185,129,.12);color:#047857}
+  .badge.warn{background:rgba(245,158,11,.12);color:#b45309}
+  .badge.info{background:rgba(0,112,242,.12);color:var(--sap-2)}
+  ::-webkit-scrollbar{width:7px;height:7px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+  @media (max-width:1200px){
+    .cf-card{width:240px;height:440px;padding:20px 20px 44px}
+    .cf-card.active{width:340px;height:440px;padding:22px 22px 44px}
+    .cf-card[data-pos="-2"],.cf-card[data-pos="2"]{opacity:0;pointer-events:none}
+    .cf-card[data-pos="-1"]{transform:translateX(-200px) translateZ(-120px) rotateY(25deg) scale(.86)}
+    .cf-card[data-pos="1"]{transform:translateX(200px) translateZ(-120px) rotateY(-25deg) scale(.86)}
+    .mega-grid{grid-template-columns:repeat(2,1fr)}
+    .df-tile{width:44px;min-width:44px;height:44px}
+    .df-tile svg{width:22px;height:22px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>
+    </div>
+    <div class="brand-text"><b>GAT · Obras AT</b><span>SAP Central</span></div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill"><span class="dot"></span>Motor SAP Online</div>
+    <div class="avatar">RC</div>
+  </div>
+</header>
+
+<!-- Menu dock: abre no hover da alça, recolhe ao sair -->
+<nav class="dock" id="dock">
+  <button class="dock-handle" id="dockHandle" title="Mostrar / recolher menu" aria-label="Mostrar ou recolher menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+
+  <div class="dock-item active" data-target="home" title="Central">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg>
+    <span class="tip">Central</span>
+  </div>
+
+  <div class="dock-item" data-target="mi01" title="MI01 · Inventário">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/><path d="M14 3v3a1 1 0 001 1h3"/></svg>
+    <div class="dock-fly">
+      <div class="dock-fly-panel">
+        <div class="df-tile" data-sub="mi01-create" title="Criar documento de inventário">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg>
+          <span>Criar</span>
+        </div>
+        <div class="df-tile" data-sub="mi01-change" title="Modificar documento">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <span>Modificar</span>
+        </div>
+        <div class="df-tile" data-sub="mi04" title="Lançar contagem · MI04">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>
+          <span>Contagem</span>
+        </div>
+        <div class="df-tile" data-sub="mi21" title="Exibir documento · MI21">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><circle cx="11.5" cy="13.5" r="2.5"/><path d="M13.5 15.5L16 18"/></svg>
+          <span>Exibir</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock-item" data-target="mb52" title="MB52 · Estoque">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    <div class="dock-fly">
+      <div class="dock-fly-panel">
+        <div class="df-tile" data-sub="mb52-list" title="Lista de estoques">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M3 9v7l9 5 9-5V9"/><path d="M12 14v7"/><path d="M7.5 11.5v7M16.5 11.5v7"/></svg>
+          <span>Lista</span>
+        </div>
+        <div class="df-tile" data-sub="mb52-val" title="Valores em estoque">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5H10.5a2 2 0 000 4h3a2 2 0 010 4H9"/></svg>
+          <span>Valores</span>
+        </div>
+        <div class="df-tile" data-sub="mb52-exp" title="Exportar para Excel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg>
+          <span>Exportar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock-item" data-target="cn52n" title="CN52N · Reservas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-14a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V6a2 2 0 00-2-2z"/><path d="M8 9h8M8 13h5"/></svg>
+    <div class="dock-fly">
+      <div class="dock-fly-panel">
+        <div class="df-tile" data-sub="cn52n-analise" title="Análise por PEP">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/><circle cx="7" cy="14" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="15" cy="14" r="1"/><circle cx="20" cy="8" r="1"/></svg>
+          <span>PEP</span>
+        </div>
+        <div class="df-tile" data-sub="cn52n-mat" title="Reservas por material">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/><path d="M13 13h4M13 17h4"/></svg>
+          <span>Material</span>
+        </div>
+        <div class="df-tile" data-sub="cn52n-quit" title="Baixar reservas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-14a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V6a2 2 0 00-2-2z"/><path d="M9 11l2.5 2.5L16 9"/></svg>
+          <span>Baixar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock-item" data-target="migo" title="MIGO · Movimentação">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-2-3"/><path d="M17 17H5l2 3"/><path d="M3 11h14M21 13H7"/></svg>
+    <div class="dock-fly">
+      <div class="dock-fly-panel">
+        <div class="df-tile" data-sub="migo-entry" title="Entrada de material">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8.5 9.5L12 13l3.5-3.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          <span>Entrada</span>
+        </div>
+        <div class="df-tile" data-sub="migo-out" title="Saída de material">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13V3M8.5 6.5L12 3l3.5 3.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          <span>Saída</span>
+        </div>
+        <div class="df-tile" data-sub="migo-transf" title="Transferência entre depósitos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M21 7H8a4 4 0 00-4 4v1"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h13a4 4 0 004-4v-1"/></svg>
+          <span>Transf.</span>
+        </div>
+        <div class="df-tile" data-sub="migo-display" title="Exibir documento de movimentação">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Exibir</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock-sep"></div>
+
+  <div class="dock-item" data-target="database" title="Base de Dados">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="2.5" width="20" height="5.5" rx="2.5"/>
+      <rect x="2" y="9.25" width="20" height="5.5" rx="2.5"/>
+      <rect x="2" y="16" width="20" height="5.5" rx="2.5"/>
+    </svg>
+    <div class="dock-fly">
+      <div class="dock-fly-panel">
+        <div class="df-tile" data-sub="database-consumo" title="Consumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 6-7"/></svg><span>Consumo</span></div>
+        <div class="df-tile" data-sub="database-reservas" title="Reservas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h6"/></svg><span>Reservas</span></div>
+        <div class="df-tile" data-sub="database-plano" title="Plano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Plano</span></div>
+        <div class="df-tile" data-sub="database-estoque" title="Estoque Geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg><span>Estoque Geral</span></div>
+        <div class="df-tile" data-sub="database-pedidos" title="Pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-3-6 3z"/><path d="M9 8h6M9 12h6"/></svg><span>Pedidos</span></div>
+        <div class="df-tile" data-sub="database-requisicoes" title="Requisições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/></svg><span>Requisições</span></div>
+        <div class="df-tile" data-sub="database-intercompany" title="Intercompany"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h14l-3-3M17 17H3l3 3"/><path d="M21 7l-4 4M3 17l4-4"/></svg><span>Intercompany</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock-item" data-target="cfg" title="Configurações">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+    <span class="tip">Configurações</span>
+  </div>
+</nav>
+
+<main class="stage">
+  <div class="stage-head">
+    <div class="stage-title">Central de Operações<small>Navegue pelo carrossel · cada card abre uma página com suas opções</small></div>
+    <div class="kpi-row">
+      <div class="kpi"><b>05</b><span>Módulos</span></div>
+      <div class="kpi"><b>00</b><span>Execuções hoje</span></div>
+      <div class="kpi"><b>—</b><span>Tempo economizado</span></div>
+    </div>
+  </div>
+
+  <div class="coverflow-wrap">
+    <div class="coverflow" id="coverflow">
+
+      <div class="cf-card" data-pos="-2" data-id="home">
+        <div class="cf-code">CENTRAL · VISÃO GERAL</div><div class="cf-title">Central de Operações</div>
+        <div class="cf-desc">Acesso aos módulos e às áreas de consulta da operação em um único ambiente.</div>
+        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg></div>
+        <div class="cf-subs"><div class="cf-sub" data-sub="home"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div><div class="cs-txt"><b>Visão geral</b><span>Resumo dos módulos disponíveis</span></div><div class="cs-arrow">→</div></div></div>
+        <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+
+      <div class="cf-card" data-pos="-1" data-id="cn52n">
+        <div class="cf-code">CN52N · RESERVAS</div><div class="cf-title">Análise de Necessidades</div>
+        <div class="cf-desc">Consulta e validação de reservas vinculadas a elementos PEP.</div>
+        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-14a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V6a2 2 0 00-2-2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <div class="cf-subs">
+          <div class="cf-sub" data-sub="cn52n-analise"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg></div><div class="cs-txt"><b>Análise por PEP</b><span>Visão consolidada</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="cn52n-mat"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg></div><div class="cs-txt"><b>Por material</b><span>Agrupamento por item</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="cn52n-quit"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="cs-txt"><b>Baixar reservas</b><span>Quitamento em lote</span></div><div class="cs-arrow">→</div></div>
+        </div>
+        <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+
+      <div class="cf-card active" data-pos="0" data-id="mi01">
+        <div class="cf-code">MI01 · INVENTÁRIO</div><div class="cf-title">Criar Documento</div>
+        <div class="cf-desc">Preparação dos dados para o SAP Fiori. Lançamento físico com 187 itens catalogados.</div>
+        <div class="cf-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/><path d="M14 3v3a1 1 0 001 1h3"/></svg></div>
+        <div class="cf-subs">
+          <div class="cf-sub" data-sub="mi01-create"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div><div class="cs-txt"><b>Criar documento</b><span>Novo inventário</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="mi01-change"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div><div class="cs-txt"><b>Modificar</b><span>Editar documento existente</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="mi04"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div><div class="cs-txt"><b>Lançar contagem</b><span>MI04 · efetivar</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="mi21"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="cs-txt"><b>Exibir documento</b><span>MI21 · consulta</span></div><div class="cs-arrow">→</div></div>
+        </div>
+        <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+
+      <div class="cf-card" data-pos="1" data-id="mb52">
+        <div class="cf-code">MB52 · ESTOQUE</div><div class="cf-title">Consulta de Materiais</div>
+        <div class="cf-desc">Visualização de saldo por material, centro e depósito, com filtros avançados.</div>
+        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
+        <div class="cf-subs">
+          <div class="cf-sub" data-sub="mb52-list"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div><div class="cs-txt"><b>Lista de estoques</b><span>Consulta completa</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="mb52-val"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="cs-txt"><b>Valores em estoque</b><span>Visão financeira</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="mb52-exp"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div><div class="cs-txt"><b>Exportar Excel</b><span>Download da lista</span></div><div class="cs-arrow">→</div></div>
+        </div>
+        <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+
+      <div class="cf-card" data-pos="2" data-id="migo">
+        <div class="cf-code">MIGO · MOVIMENTAÇÃO</div><div class="cf-title">Lançamento de Materiais</div>
+        <div class="cf-desc">Entradas, saídas e transferências com validação de tipo de movimento.</div>
+        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-2-3"/><path d="M17 17H5l2 3"/><path d="M3 11h14M21 13H7"/></svg></div>
+        <div class="cf-subs">
+          <div class="cf-sub" data-sub="migo-entry"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div class="cs-txt"><b>Entrada</b><span>Recebimento de material</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="migo-out"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div class="cs-txt"><b>Saída</b><span>Baixa de material</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="migo-transf"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg></div><div class="cs-txt"><b>Transferência</b><span>Entre depósitos</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="migo-display"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="cs-txt"><b>Exibir documento</b><span>Consulta de lançamento</span></div><div class="cs-arrow">→</div></div>
+        </div>
+        <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+
+      <div class="cf-card" data-pos="3" data-id="database">
+        <div class="cf-code">BASE DE DADOS · INFORMAÇÕES</div><div class="cf-title">Base de Dados</div>
+        <div class="cf-desc">Centralização das bases de consumo, reservas, planejamento, estoque e movimentações.</div>
+        <div class="cf-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="20" height="5.5" rx="2.5"/><rect x="2" y="9.25" width="20" height="5.5" rx="2.5"/><rect x="2" y="16" width="20" height="5.5" rx="2.5"/></svg></div>
+        <div class="cf-subs">
+          <div class="cf-sub" data-sub="database-consumo"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Consumo</b><span>Consulta de consumo</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="database-reservas"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Reservas</b><span>Consulta de reservas</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="database-plano"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Plano</b><span>Consulta do plano</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="database-estoque"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Estoque Geral</b><span>Visão geral do estoque</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="database-pedidos"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Pedidos</b><span>Consulta de pedidos</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="database-requisicoes"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Requisições</b><span>Consulta de requisições</span></div><div class="cs-arrow">→</div></div>
+          <div class="cf-sub" data-sub="database-intercompany"><div class="cs-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><div class="cs-txt"><b>Intercompany</b><span>Consulta intercompany</span></div><div class="cs-arrow">→</div></div>
+        </div>
+        <button class="cf-arrow prev" title="Anterior" aria-label="Card anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="cf-arrow next" title="Próximo" aria-label="Próximo card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="mega-backdrop" id="megaBackdrop"></div>
+<aside class="mega" id="mega">
+  <div class="mega-head">
+    <div>
+      <div class="mh-code" id="mCode">MI01 · CRIAR DOCUMENTO</div>
+      <h2 id="mTitle">Criar Documento de Inventário</h2>
+      <div class="mh-desc" id="mDesc">Preparação dos dados para o SAP Fiori · Lançamento físico com 187 itens catalogados.</div>
+    </div>
+    <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="mega-body" id="mBody"></div>
+</aside>
+
+<script>
+const cards=[...document.querySelectorAll('.cf-card')];
+let current=2;
+function render(){cards.forEach((c,i)=>{const diff=i-current;let pos='hidden';if(diff===0)pos='0';else if(diff===-1)pos='-1';else if(diff===1)pos='1';else if(diff===-2)pos='-2';else if(diff===2)pos='2';c.setAttribute('data-pos',pos);c.classList.toggle('active',diff===0)})}
+function prev(){current=(current-1+cards.length)%cards.length;render()}
+function next(){current=(current+1)%cards.length;render()}
+document.querySelectorAll('.cf-arrow.prev').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();prev()}));
+document.querySelectorAll('.cf-arrow.next').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();next()}));
+cards.forEach((c,i)=>c.addEventListener('click',()=>{if(i!==current){current=i;render()}}));
+document.querySelectorAll('.cf-sub').forEach(s=>s.addEventListener('click',e=>{e.stopPropagation();openMega(s.dataset.sub)}));
+
+// Dock: abre no hover, recolhe ao sair
+const dock=document.getElementById('dock');
+const dockHandle=document.getElementById('dockHandle');
+let dockTimer=null;
+function openDock(){clearTimeout(dockTimer);dock.classList.add('open')}
+function closeDock(){clearTimeout(dockTimer);dock.classList.remove('open')}
+function scheduleClose(){clearTimeout(dockTimer);dockTimer=setTimeout(()=>dock.classList.remove('open'),320)}
+dock.addEventListener('mouseenter',openDock);
+dock.addEventListener('mouseleave',scheduleClose);
+dockHandle.addEventListener('click',e=>{e.stopPropagation();dock.classList.contains('open')?closeDock():openDock()});
+document.addEventListener('click',e=>{if(!dock.contains(e.target))closeDock()});
+
+const dockItems=document.querySelectorAll('.dock-item');
+function setActiveDock(target){dockItems.forEach(x=>x.classList.toggle('active',x.dataset.target===target))}
+dockItems.forEach(it=>it.addEventListener('click',e=>{
+  e.stopPropagation();
+  const t=it.dataset.target;
+  setActiveDock(t);
+  if(t==='home'){const homeIdx=cards.findIndex(c=>c.dataset.id==='home');if(homeIdx>=0){current=homeIdx;render()}closeMega()}
+  else{
+    const idx=cards.findIndex(c=>c.dataset.id===t);
+    if(idx>=0){current=idx;render()}
+    openMega(t);
+  }
+  setTimeout(closeDock,250);
+}));
+
+// Tiles do flyout (submenu horizontal no hover do item)
+document.querySelectorAll('.df-tile').forEach(s=>s.addEventListener('click',e=>{
+  e.stopPropagation();
+  const mod=s.closest('.dock-item').dataset.target;
+  setActiveDock(mod);
+  const idx=cards.findIndex(c=>c.dataset.id===mod);
+  if(idx>=0){current=idx;render()}
+  openMega(s.dataset.sub);
+  setTimeout(closeDock,250);
+}));
+
+const mega=document.getElementById('mega');
+const megaBackdrop=document.getElementById('megaBackdrop');
+const mCode=document.getElementById('mCode'),mTitle=document.getElementById('mTitle'),mDesc=document.getElementById('mDesc'),mBody=document.getElementById('mBody');
+
+const megaData={
+'mi01-create':{code:'MI01 · CRIAR DOCUMENTO',title:'Criar Documento de Inventário',desc:'Preparação dos dados para o SAP Fiori · Lançamento físico com 187 itens catalogados.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Centro</div><div class="ms-val">1000</div><div class="ms-sub">Base local de cadastros</div></div><div class="mega-stat"><div class="ms-label">Depósito</div><div class="ms-val">0001</div><div class="ms-sub">Depósito padrão</div></div><div class="mega-stat"><div class="ms-label">Itens</div><div class="ms-val">187</div><div class="ms-sub">Planilha original</div></div></div><div class="mega-block"><h4>Dados do Inventário</h4><div class="field"><b>Local inventário</b><span>Centro 1000 / Depósito 0001</span></div><div class="field"><b>Estoque especial</b><span>—</span></div><div class="field"><b>Tipo de agrupamento</b><span>Material</span></div><div class="field"><b>Última carga</b><span>11/12/2026</span></div></div><div class="mega-block"><h4>Materiais do Inventário</h4><table class="mega-table"><thead><tr><th>#</th><th>Material</th><th>Lote</th><th>Descrição</th><th>U.N.</th></tr></thead><tbody><tr><td>001</td><td>100234</td><td>L2026A</td><td>Parafuso sextavado M10</td><td>PC</td></tr><tr><td>002</td><td>100235</td><td>L2026A</td><td>Porca sextavada M10</td><td>PC</td></tr><tr><td>003</td><td>200411</td><td>L2025C</td><td>Chapa de aço 3mm</td><td>KG</td></tr><tr><td>004</td><td>200412</td><td>L2025C</td><td>Perfil U 75mm</td><td>M</td></tr><tr><td>005</td><td>300521</td><td>L2026B</td><td>Cabo PP 3x2,5mm</td><td>M</td></tr><tr><td colspan="5" style="text-align:center;color:var(--ink-3);font-style:italic">Exibindo 5 de 187 itens</td></tr></tbody></table></div><button class="mega-cta">Executar MI01 no SAP →</button>`},
+'mi01-change':{code:'MI01 · MODIFICAR',title:'Modificar Documento',desc:'Edição de documento de inventário existente.',render:()=>`<div class="mega-block"><h4>Documento</h4><div class="field"><b>Nº inventário</b><span>50001234</span></div><div class="field"><b>Centro</b><span>1000</span></div><div class="field"><b>Status</b><span><span class="badge warn">Em edição</span></span></div></div><button class="mega-cta">Abrir editor →</button>`},
+'mi04':{code:'MI04 · LANÇAR',title:'Lançar Contagem',desc:'Efetiva a contagem física no sistema SAP.',render:()=>`<div class="mega-block"><h4>Parâmetros de Lançamento</h4><div class="field"><b>Documento</b><span>50001234</span></div><div class="field"><b>Modo</b><span>Contagem completa</span></div><div class="field"><b>Verificação</b><span><span class="badge ok">Aprovado</span></span></div></div><button class="mega-cta">Lançar contagem →</button>`},
+'mi21':{code:'MI21 · EXIBIR',title:'Exibir Documento',desc:'Consulta de documento de inventário.',render:()=>`<div class="mega-block"><h4>Documento</h4><div class="field"><b>Nº inventário</b><span>50001234</span></div><div class="field"><b>Criado em</b><span>10/12/2026</span></div><div class="field"><b>Status</b><span><span class="badge ok">Lançado</span></span></div></div>`},
+'mb52-list':{code:'MB52 · LISTA',title:'Lista de Estoques',desc:'Consulta completa de saldo por material.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Materiais</div><div class="ms-val">1.248</div><div class="ms-sub">Com saldo</div></div><div class="mega-stat"><div class="ms-label">Valor total</div><div class="ms-val">R$ 2.4M</div><div class="ms-sub">Estoque atual</div></div><div class="mega-stat"><div class="ms-label">Centros</div><div class="ms-val">04</div><div class="ms-sub">Ativos</div></div></div><div class="mega-block"><h4>Filtros</h4><div class="field"><b>Material</b><span>—</span></div><div class="field"><b>Centro</b><span>Todos</span></div><div class="field"><b>Depósito</b><span>Todos</span></div></div><button class="mega-cta">Executar consulta →</button>`},
+'mb52-val':{code:'MB52 · VALORES',title:'Valores em Estoque',desc:'Visão financeira dos estoques.',render:()=>`<div class="mega-block"><h4>Resumo financeiro</h4><div class="field"><b>Estoque próprio</b><span>R$ 1.8M</span></div><div class="field"><b>Estoque terceiros</b><span>R$ 620K</span></div><div class="field"><b>Total</b><span>R$ 2.4M</span></div></div>`},
+'mb52-exp':{code:'MB52 · EXPORTAR',title:'Exportar para Excel',desc:'Download da lista de estoques.',render:()=>`<div class="mega-block"><h4>Exportação</h4><div class="field"><b>Formato</b><span>XLSX</span></div><div class="field"><b>Linhas</b><span>1.248</span></div><div class="field"><b>Colunas</b><span>12</span></div></div><button class="mega-cta">Baixar planilha →</button>`},
+'cn52n-analise':{code:'CN52N · ANÁLISE',title:'Análise por PEP',desc:'Visão consolidada de reservas por elemento PEP.',render:()=>`<div class="mega-block"><h4>Elementos PEP</h4><div class="field"><b>P-2026-001</b><span>12 reservas</span></div><div class="field"><b>P-2026-002</b><span>08 reservas</span></div><div class="field"><b>P-2026-003</b><span>15 reservas</span></div></div><button class="mega-cta">Executar análise →</button>`},
+'cn52n-mat':{code:'CN52N · MATERIAL',title:'Reservas por Material',desc:'Agrupamento de reservas por item.',render:()=>`<div class="mega-block"><h4>Materiais com reserva</h4><div class="field"><b>100234</b><span>03 reservas</span></div><div class="field"><b>200411</b><span>05 reservas</span></div><div class="field"><b>300521</b><span>02 reservas</span></div></div>`},
+'cn52n-quit':{code:'CN52N · BAIXAR',title:'Baixar Reservas',desc:'Quitamento de reservas em lote.',render:()=>`<div class="mega-block"><h4>Quitamento</h4><div class="field"><b>Reservas selecionadas</b><span>00</span></div><div class="field"><b>Modo</b><span>Quitamento total</span></div></div><button class="mega-cta">Processar quitamento →</button>`},
+'migo-entry':{code:'MIGO · ENTRADA',title:'Entrada de Material',desc:'Recebimento de material no estoque.',render:()=>`<div class="mega-block"><h4>Dados da Entrada</h4><div class="field"><b>Tipo de movimento</b><span>101 · Entrada p/ estoque</span></div><div class="field"><b>Centro</b><span>1000</span></div><div class="field"><b>Depósito</b><span>0001</span></div></div><button class="mega-cta">Lançar entrada →</button>`},
+'migo-out':{code:'MIGO · SAÍDA',title:'Saída de Material',desc:'Baixa de material do estoque.',render:()=>`<div class="mega-block"><h4>Dados da Saída</h4><div class="field"><b>Tipo de movimento</b><span>201 · Saída p/ centro de custo</span></div><div class="field"><b>Centro</b><span>1000</span></div><div class="field"><b>Destino</b><span>CC 10001</span></div></div><button class="mega-cta">Lançar saída →</button>`},
+'migo-transf':{code:'MIGO · TRANSFERÊNCIA',title:'Transferência entre Depósitos',desc:'Movimentação interna de materiais.',render:()=>`<div class="mega-block"><h4>Dados da Transferência</h4><div class="field"><b>Tipo de movimento</b><span>311 · Transferência</span></div><div class="field"><b>Depósito origem</b><span>0001</span></div><div class="field"><b>Depósito destino</b><span>0002</span></div></div><button class="mega-cta">Lançar transferência →</button>`},
+'migo-display':{code:'MIGO · EXIBIR',title:'Exibir Documento',desc:'Consulta de documento de movimentação.',render:()=>`<div class="mega-block"><h4>Documento</h4><div class="field"><b>Documento material</b><span>5001234567</span></div><div class="field"><b>Exercício</b><span>2026</span></div><div class="field"><b>Status</b><span><span class="badge ok">Completo</span></span></div></div>`},
+'zmm-info':{code:'ZMM · CUSTOM',title:'Sobre o Módulo',desc:'Módulo reservado para aplicações customizadas.',render:()=>`<div class="mega-block"><h4>Informações</h4><div class="field"><b>Propósito</b><span>Receber novas aplicações</span></div><div class="field"><b>Status</b><span><span class="badge info">Reservado</span></span></div><div class="field"><b>Navegação</b><span>Pré-configurada</span></div></div>`},
+'zmm-status':{code:'ZMM · STATUS',title:'Status de Implementação',desc:'Acompanhamento do módulo reservado.',render:()=>`<div class="mega-block"><h4>Progresso</h4><div class="field"><b>Estrutura</b><span><span class="badge ok">Pronta</span></span></div><div class="field"><b>Aplicações</b><span>A definir</span></div><div class="field"><b>Previsão</b><span>—</span></div></div>`},
+'mi01':{code:'MI01 · INVENTÁRIO',title:'Inventário e Lançamento de Materiais',desc:'Página principal do módulo MI01. Use os submenus no card ativo do carrossel para acessar as operações.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Documentos</div><div class="ms-val">01</div><div class="ms-sub">Criados</div></div><div class="mega-stat"><div class="ms-label">Itens</div><div class="ms-val">187</div><div class="ms-sub">Na planilha</div></div><div class="mega-stat"><div class="ms-label">Status</div><div class="ms-val" style="color:var(--ok)">Pronto</div><div class="ms-sub">Para teste</div></div></div><div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Criar documento</b><span>MI01</span></div><div class="field"><b>Modificar</b><span>MI01</span></div><div class="field"><b>Lançar contagem</b><span>MI04</span></div><div class="field"><b>Exibir documento</b><span>MI21</span></div></div>`},
+'mb52':{code:'MB52 · ESTOQUE',title:'Consulta de Estoque por Material e Depósito',desc:'Página principal do módulo MB52.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Materiais</div><div class="ms-val">1.248</div><div class="ms-sub">Com saldo</div></div><div class="mega-stat"><div class="ms-label">Valor total</div><div class="ms-val">R$ 2.4M</div><div class="ms-sub">Estoque atual</div></div><div class="mega-stat"><div class="ms-label">Centros</div><div class="ms-val">04</div><div class="ms-sub">Ativos</div></div></div><div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Lista de estoques</b><span>Consulta completa</span></div><div class="field"><b>Valores em estoque</b><span>Visão financeira</span></div><div class="field"><b>Exportar Excel</b><span>Download</span></div></div>`},
+'cn52n':{code:'CN52N · RESERVAS',title:'Análise de Reservas e Necessidades',desc:'Página principal do módulo CN52N.',render:()=>`<div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Análise por PEP</b><span>Visão consolidada</span></div><div class="field"><b>Reservas por material</b><span>Agrupamento</span></div><div class="field"><b>Baixar reservas</b><span>Quitamento</span></div></div>`},
+'migo':{code:'MIGO · MOVIMENTAÇÃO',title:'Movimentação e Registro de Materiais',desc:'Página principal do módulo MIGO.',render:()=>`<div class="mega-block"><h4>Ações rápidas</h4><div class="field"><b>Entrada de material</b><span>Recebimento</span></div><div class="field"><b>Saída de material</b><span>Baixa</span></div><div class="field"><b>Transferência</b><span>Entre depósitos</span></div><div class="field"><b>Exibir documento</b><span>Consulta</span></div></div>`},
+'zmm':{code:'ZMM · CUSTOM',title:'Aplicação SAP Reservada',desc:'Estrutura de navegação preparada para adicionar esta aplicação.',render:()=>`<div class="mega-block"><h4>Informações</h4><div class="field"><b>Propósito</b><span>Receber novas aplicações</span></div><div class="field"><b>Status</b><span><span class="badge info">Reservado</span></span></div></div>`},
+'database':{code:'BASE DE DADOS',title:'Base de Dados',desc:'Acesse as categorias de informações corporativas.',render:()=>`<div class="mega-block"><h4>Categorias disponíveis</h4><div class="field"><b>Consumo</b><span>Base preparada</span></div><div class="field"><b>Reservas</b><span>Base preparada</span></div><div class="field"><b>Plano</b><span>Base preparada</span></div><div class="field"><b>Estoque Geral</b><span>Base preparada</span></div><div class="field"><b>Pedidos</b><span>Base preparada</span></div><div class="field"><b>Requisições</b><span>Base preparada</span></div><div class="field"><b>Intercompany</b><span>Base preparada</span></div></div>`},
+'database-consumo':{code:'BASE DE DADOS · CONSUMO',title:'CONSUMO',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>CONSUMO</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de consumo. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-reservas':{code:'BASE DE DADOS · RESERVAS',title:'RESERVAS',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>RESERVAS</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de reservas. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-plano':{code:'BASE DE DADOS · PLANO',title:'PLANO',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>PLANO</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de plano. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-estoque':{code:'BASE DE DADOS · ESTOQUE GERAL',title:'ESTOQUE GERAL',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>ESTOQUE GERAL</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de estoque geral. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-pedidos':{code:'BASE DE DADOS · PEDIDOS',title:'PEDIDOS',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>PEDIDOS</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de pedidos. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-requisicoes':{code:'BASE DE DADOS · REQUISIÇÕES',title:'REQUISIÇÕES',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>REQUISIÇÕES</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de requisições. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-intercompany':{code:'BASE DE DADOS · INTERCOMPANY',title:'INTERCOMPANY',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>INTERCOMPANY</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de intercompany. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'cfg':{code:'SISTEMA · CONFIGURAÇÕES',title:'Ambiente e Preferências',desc:'Estrutura do ambiente local.',render:()=>`<div class="mega-block"><h4>Ambiente SAP</h4><div class="field"><b>IDI</b><span>PRD · Produção</span></div><div class="field"><b>Idioma</b><span>PT</span></div><div class="field"><b>Base de dados</b><span>Local · SQLite</span></div><div class="field"><b>Motor</b><span>SAP GUI / RFC</span></div></div><div class="mega-block"><h4>Observação</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Esta tela é ilustrativa. Nenhuma configuração é salva neste protótipo.</p></div>`},
+'help':{code:'AJUDA · NAVEGAÇÃO',title:'Como Navegar',desc:'Guia rápido da Central SAP.',render:()=>`<div class="mega-block"><h4>Navegação</h4><div class="field"><b>Menu lateral</b><span>Passe o mouse na alça à esquerda</span></div><div class="field"><b>Submenus</b><span>Passe o mouse sobre um item do menu</span></div><div class="field"><b>Carrossel</b><span>Setas na base de cada card</span></div><div class="field"><b>Teclado</b><span>← → navegar · ESC fechar</span></div></div><div class="mega-block"><h4>Observação</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Esta proposta não executa operações SAP. É um protótipo visual.</p></div>`},
+'home':{code:'CENTRAL · VISÃO GERAL',title:'Central de Operações',desc:'Visão consolidada dos módulos SAP cadastrados.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Módulos</div><div class="ms-val">05</div><div class="ms-sub">Cadastrados</div></div><div class="mega-stat"><div class="ms-label">Execuções hoje</div><div class="ms-val">00</div><div class="ms-sub">Nenhuma</div></div><div class="mega-stat"><div class="ms-label">Tempo economizado</div><div class="ms-val">—</div><div class="ms-sub">Aguardando dados</div></div></div><div class="mega-block"><h4>Módulos disponíveis</h4><div class="field"><b>MI01 · Inventário</b><span><span class="badge ok">Pronto p/ teste</span></span></div><div class="field"><b>MB52 · Estoque</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>CN52N · Reservas</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>MIGO · Movimentação</b><span><span class="badge warn">A implementar</span></span></div><div class="field"><b>ZMM · Custom</b><span><span class="badge info">Reservado</span></span></div></div>`}
+};
+
+function openMega(key){
+  const d=megaData[key];if(!d)return;
+  mCode.textContent=d.code;mTitle.textContent=d.title;mDesc.textContent=d.desc;mBody.innerHTML=d.render();
+  mega.classList.add('show');megaBackdrop.classList.add('show');
+}
+function closeMega(){mega.classList.remove('show');megaBackdrop.classList.remove('show')}
+document.getElementById('megaClose').addEventListener('click',closeMega);
+megaBackdrop.addEventListener('click',closeMega);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){prev()}
+  if(e.key==='ArrowRight'){next()}
+  if(e.key==='Escape'){closeMega();closeDock()}
+});
+render();
+</script>
+</body>
+</html>
