@@ -362,17 +362,21 @@ Deno.serve(async (request: Request) => {
       const gatMap = sheetMaps.get(targetSheetName);
       if (!gatMap) throw new Error("Não foi possível ler os cabeçalhos da aba GAT.");
 
-      const dataRanges: string[] = [quoteSheet(targetSheetName) + "!A2:" + MAX_COLUMNS];
-      const dataSpecs: Array<{ key: string; sheet: string; header: string; column: string }> = [];
-      const addDataSpec = (sheetName: string, headerName: string) => {
+      const dataRanges: string[] = [];
+      const dataSpecs: Array<{ key: string; sheet: string; header: string; column: string; kind: "source" | "gat" }> = [];
+      const gatDataSpecs: Array<{ key: string; header: string }> = [];
+      const addDataSpec = (sheetName: string, headerName: string, kind: "source" | "gat" = "source") => {
         const map = sheetMaps.get(sheetName);
-        if (!map) throw new Error("Aba de origem não carregada: " + sheetName);
+        if (!map) throw new Error("Aba não carregada: " + sheetName);
         const header = map.byName.get(normalizeHeader(headerName));
         if (!header) throw new Error("Cabeçalho '" + headerName + "' não encontrado na aba '" + sheetName + "'.");
         const key = sheetName + "::" + header.normalized;
         if (!dataSpecs.some((spec) => spec.key === key)) {
-          dataSpecs.push({ key, sheet: sheetName, header: header.name, column: header.column });
+          dataSpecs.push({ key, sheet: sheetName, header: header.name, column: header.column, kind });
           dataRanges.push(quoteSheet(sheetName) + "!" + header.column + "2:" + header.column);
+        }
+        if (kind === "gat" && !gatDataSpecs.some((spec) => spec.key === key)) {
+          gatDataSpecs.push({ key, header: header.name });
         }
         return key;
       };
@@ -446,6 +450,26 @@ Deno.serve(async (request: Request) => {
         }
       }
 
+      const displayColumns = (ruleConfig.display_columns || []).map((name: string) => {
+        const header = gatMap.byName.get(normalizeHeader(String(name)));
+        if (!header) throw new Error("Cabeçalho de exibição '" + name + "' não encontrado na aba GAT.");
+        return header.name;
+      });
+      if (!displayColumns.length) throw new Error("O arquivo regras/forms.json não define display_columns.");
+
+      // Read only visible GAT columns plus columns needed internally by the rules.
+      for (const rule of rules) {
+        for (const condition of (rule.conditions || [])) {
+          if (condition.operator === "equals_current_row_value") {
+            addDataSpec(targetSheetName, String(condition.current_row?.header || ""), "gat");
+          }
+        }
+        for (const field of (rule.fields || [])) {
+          addDataSpec(targetSheetName, String(field), "gat");
+        }
+      }
+      for (const name of displayColumns) addDataSpec(targetSheetName, name, "gat");
+
       const dataQuery = new URLSearchParams({
         majorDimension: "ROWS",
         valueRenderOption: "UNFORMATTED_VALUE"
@@ -456,21 +480,36 @@ Deno.serve(async (request: Request) => {
         googleToken
       );
 
-      const gatRows = dataResult.valueRanges?.[0]?.values || [];
-      const sourceRows = new Map<string, unknown[][]>();
+      const dataValues = new Map<string, unknown[][]>();
       dataSpecs.forEach((spec, index) => {
-        sourceRows.set(spec.key, dataResult.valueRanges?.[index + 1]?.values || []);
+        dataValues.set(spec.key, dataResult.valueRanges?.[index]?.values || []);
       });
 
-      const records: Array<Record<string, unknown>> = gatRows
-        .map((values: unknown[], index: number) => {
-          const record: Record<string, unknown> = { __row_number: index + 2 };
-          for (const header of gatMap.headers) record[header.name] = values[header.index] ?? "";
-          return record;
-        })
-        .filter((record: Record<string, unknown>) =>
-          gatMap.headers.some((header) => String(record[header.name] ?? "").trim() !== "")
-        );
+      const sourceRows = new Map<string, unknown[][]>();
+      const gatColumnValues = new Map<string, unknown[][]>();
+      dataSpecs.forEach((spec) => {
+        if (spec.kind === "source") sourceRows.set(spec.key, dataValues.get(spec.key) || []);
+        else gatColumnValues.set(spec.key, dataValues.get(spec.key) || []);
+      });
+
+      const displayHeaders = displayColumns.map((name: string) => gatMap.byName.get(normalizeHeader(name))!);
+      const gatRowCount = Math.max(
+        0,
+        ...displayHeaders.map((header: Header) =>
+          (gatColumnValues.get(targetSheetName + "::" + header.normalized) || []).length
+        )
+      );
+
+      const records: Array<Record<string, unknown>> = [];
+      for (let rowIndex = 0; rowIndex < gatRowCount; rowIndex++) {
+        const record: Record<string, unknown> = { __row_number: rowIndex + 2 };
+        for (const spec of gatDataSpecs) {
+          record[spec.header] = gatColumnValues.get(spec.key)?.[rowIndex]?.[0] ?? "";
+        }
+        if (displayHeaders.some((header: Header) => String(record[header.name] ?? "").trim() !== "")) {
+          records.push(record);
+        }
+      }
 
       const getSourceCell = (key: string, rowIndex: number) =>
         sourceRows.get(key)?.[rowIndex]?.[0] ?? "";
@@ -526,8 +565,10 @@ Deno.serve(async (request: Request) => {
 
       return reply({
         sheet_name: targetSheetName,
-        headers: gatMap.headers.map((header) => header.name),
-        records,
+        headers: displayHeaders.map((header: Header) => header.name),
+        records: records.map((record) => Object.fromEntries(
+          displayHeaders.map((header: Header) => [header.name, record[header.name] ?? ""])
+        )),
         record_count: records.length,
         computed_fields: compiledRules.map((rule) => rule.targetHeader),
         rules_source: "regras/forms.json",
