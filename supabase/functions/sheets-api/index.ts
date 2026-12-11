@@ -470,6 +470,22 @@ Deno.serve(async (request: Request) => {
       }
       for (const name of displayColumns) addDataSpec(targetSheetName, name, "gat");
 
+      // Optional source description used to identify each partner in the hover details.
+      // This column can be added later without blocking the MATERIAIS consultation.
+      const partnerRuleForDetails = compiledRules.find(
+        (rule) => normalizeHeader(rule.targetHeader) === normalizeHeader("PARCEIRO") &&
+          rule.operation === "sum_by_conditions"
+      );
+      const partnerSumSpec = partnerRuleForDetails
+        ? dataSpecs.find((spec) => spec.key === partnerRuleForDetails.sumKey)
+        : null;
+      const partnerSourceSheet = partnerSumSpec?.sheet || "";
+      const partnerSourceMap = partnerSourceSheet ? sheetMaps.get(partnerSourceSheet) : null;
+      const partnerDescriptionHeader = partnerSourceMap?.byName.get(normalizeHeader("DESCRICAO DEP."));
+      const partnerDescriptionKey = partnerDescriptionHeader
+        ? addDataSpec(partnerSourceSheet, partnerDescriptionHeader.name)
+        : null;
+
       const dataQuery = new URLSearchParams({
         majorDimension: "ROWS",
         valueRenderOption: "UNFORMATTED_VALUE"
@@ -563,12 +579,130 @@ Deno.serve(async (request: Request) => {
         }
       }
 
+      // Prepare source-level breakdowns for the hover windows.
+      // They follow the same conditions and material joins as the CD and PARCEIRO totals.
+      const cdRuleForDetails = compiledRules.find(
+        (rule) => normalizeHeader(rule.targetHeader) === normalizeHeader("CD") &&
+          rule.operation === "sum_by_conditions"
+      );
+      const partnerRuleForBreakdown = partnerRuleForDetails;
+
+      const sourceHeaderKey = (sheetName: string, headerName: string) =>
+        dataSpecs.find((spec) =>
+          spec.kind === "source" &&
+          spec.sheet === sheetName &&
+          normalizeHeader(spec.header) === normalizeHeader(headerName)
+        )?.key || null;
+
+      const cdSourceSheet = cdRuleForDetails
+        ? dataSpecs.find((spec) => spec.key === cdRuleForDetails.sumKey)?.sheet || ""
+        : "";
+      const cdCenterKey = cdSourceSheet ? sourceHeaderKey(cdSourceSheet, "CENTRO") : null;
+      const partnerCenterKey = partnerSourceSheet ? sourceHeaderKey(partnerSourceSheet, "CENTRO") : null;
+      const partnerDepositKey = partnerSourceSheet ? sourceHeaderKey(partnerSourceSheet, "DEPOSITO") : null;
+
+      const detailJoinKey = (rule: any, rowIndex: number): string | null => {
+        if (!rule) return null;
+        for (const filter of rule.filters || []) {
+          const actual = normalizeValue(getSourceCell(filter.sourceKey, rowIndex));
+          if (filter.operator === "equals" && actual !== filter.expected) return null;
+          if (filter.operator === "not_equals" && actual === filter.expected) return null;
+          if (filter.operator === "starts_with" && !actual.startsWith(filter.expected)) return null;
+        }
+        const joinValues = (rule.joins || []).map(
+          (join: any) => normalizeValue(getSourceCell(join.sourceKey, rowIndex))
+        );
+        if (!joinValues.length || joinValues.some((value: string) => value === "")) return null;
+        return JSON.stringify(joinValues);
+      };
+
+      const cdDetailsByJoin = new Map<string, Map<string, { center: string; quantity: number }>>();
+      const partnerDetailsByJoin = new Map<string, Map<string, {
+        name: string;
+        locations: Map<string, { center: string; deposit: string; quantity: number }>;
+      }>>();
+
+      const detailSourceLength = Math.max(0, ...[...sourceRows.values()].map((values) => values.length));
+      for (let rowIndex = 0; rowIndex < detailSourceLength; rowIndex++) {
+        if (cdRuleForDetails && cdCenterKey) {
+          const joinKey = detailJoinKey(cdRuleForDetails, rowIndex);
+          if (joinKey) {
+            const center = comparable(getSourceCell(cdCenterKey, rowIndex)).trim() || "CENTRO NÃO INFORMADO";
+            const byCenter = cdDetailsByJoin.get(joinKey) || new Map();
+            const centerKey = normalizeValue(center);
+            const current = byCenter.get(centerKey) || { center, quantity: 0 };
+            current.quantity += numericValue(getSourceCell(cdRuleForDetails.sumKey, rowIndex));
+            byCenter.set(centerKey, current);
+            cdDetailsByJoin.set(joinKey, byCenter);
+          }
+        }
+
+        if (partnerRuleForBreakdown && partnerCenterKey && partnerDepositKey) {
+          const joinKey = detailJoinKey(partnerRuleForBreakdown, rowIndex);
+          if (joinKey) {
+            const descriptionValue = partnerDescriptionKey
+              ? comparable(getSourceCell(partnerDescriptionKey, rowIndex)).trim()
+              : "";
+            const partnerName = partnerDescriptionKey
+              ? (descriptionValue || "SEM DESCRIÇÃO")
+              : "DESCRICAO DEP. AINDA NÃO CADASTRADA";
+            const center = comparable(getSourceCell(partnerCenterKey, rowIndex)).trim() || "CENTRO NÃO INFORMADO";
+            const deposit = comparable(getSourceCell(partnerDepositKey, rowIndex)).trim() || "DEPÓSITO NÃO INFORMADO";
+
+            const byPartner = partnerDetailsByJoin.get(joinKey) || new Map();
+            const partnerKey = normalizeValue(partnerName);
+            const currentPartner = byPartner.get(partnerKey) || {
+              name: partnerName,
+              locations: new Map()
+            };
+            const locationKey = JSON.stringify([normalizeValue(center), normalizeValue(deposit)]);
+            const currentLocation = currentPartner.locations.get(locationKey) || {
+              center,
+              deposit,
+              quantity: 0
+            };
+            currentLocation.quantity += numericValue(getSourceCell(partnerRuleForBreakdown.sumKey, rowIndex));
+            currentPartner.locations.set(locationKey, currentLocation);
+            byPartner.set(partnerKey, currentPartner);
+            partnerDetailsByJoin.set(joinKey, byPartner);
+          }
+        }
+      }
+
+      for (const record of records) {
+        const cdJoinKey = cdRuleForDetails
+          ? JSON.stringify(cdRuleForDetails.joins.map(
+              (join: any) => normalizeValue(record[join.currentHeader])
+            ))
+          : "";
+        const partnerJoinKey = partnerRuleForBreakdown
+          ? JSON.stringify(partnerRuleForBreakdown.joins.map(
+              (join: any) => normalizeValue(record[join.currentHeader])
+            ))
+          : "";
+
+        record.__details = {
+          cd: [...(cdDetailsByJoin.get(cdJoinKey)?.values() || [])]
+            .filter((item) => item.quantity !== 0),
+          partners: [...(partnerDetailsByJoin.get(partnerJoinKey)?.values() || [])]
+            .map((partner) => ({
+              name: partner.name,
+              locations: [...partner.locations.values()].filter((item) => item.quantity !== 0)
+            }))
+            .filter((partner) => partner.locations.length > 0)
+        };
+      }
+
       return reply({
         sheet_name: targetSheetName,
         headers: displayHeaders.map((header: Header) => header.name),
-        records: records.map((record) => Object.fromEntries(
-          displayHeaders.map((header: Header) => [header.name, record[header.name] ?? ""])
-        )),
+        records: records.map((record) => ({
+          ...Object.fromEntries(
+            displayHeaders.map((header: Header) => [header.name, record[header.name] ?? ""])
+          ),
+          __details: record.__details || { cd: [], partners: [] }
+        })),
+        partner_description_header_found: Boolean(partnerDescriptionHeader),
         record_count: records.length,
         computed_fields: compiledRules.map((rule) => rule.targetHeader),
         rules_source: "regras/forms.json",
