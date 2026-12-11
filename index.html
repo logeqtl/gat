@@ -458,7 +458,7 @@
 
   /* Busca geral e filtros persistentes de MATERIAIS */
   .mega.is-materials .mega-head{align-items:center;gap:18px}
-  .mega.is-materials .mega-head>div:first-child{flex:0 0 auto;min-width:190px}
+  .mega.is-materials .mega-heading{flex:0 0 auto;min-width:190px}
   .materials-global-search{position:relative;display:flex;align-items:center;flex:0 1 390px;width:min(390px,38vw);min-width:230px;margin-left:auto}
   .materials-global-search[hidden]{display:none!important}
   .materials-global-search>svg{position:absolute;left:14px;width:19px;height:19px;fill:none;stroke:#758195;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -476,7 +476,7 @@
   .materials-filter-empty td{text-align:center;padding:20px;color:#64748b;background:#fff!important;font-size:12px}
   @media(max-width:760px){
     .mega.is-materials .mega-head{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:10px 12px;align-items:start}
-    .mega.is-materials .mega-head>div:first-child{grid-column:1;grid-row:1;min-width:0}
+    .mega.is-materials .mega-heading{grid-column:1;grid-row:1;min-width:0}
     .mega.is-materials .materials-global-search{grid-column:1/3;grid-row:2;width:100%;min-width:0;margin:0}
     .mega.is-materials .mega-close{grid-column:2;grid-row:1}
   }
@@ -771,12 +771,7 @@
 <div class="mega-backdrop" id="megaBackdrop"></div>
 <aside class="mega" id="mega">
   <div class="mega-head">
-    <div>
-      <div class="mh-code" id="mCode">MATERIAIS · BASE GAT</div>
-      <h2 id="mTitle">MATERIAIS</h2>
-      <div class="materials-header-count" id="materialsCount" hidden>CARREGANDO...</div>
-      <div class="mh-desc" id="mDesc">Preparação dos dados para o SAP Fiori · Lançamento físico com 187 itens catalogados.</div>
-    <div>
+    <div class="mega-heading">
       <div class="mh-code" id="mCode">MATERIAIS · BASE GAT</div>
       <h2 id="mTitle">MATERIAIS</h2>
       <div class="materials-header-count" id="materialsCount" hidden>CARREGANDO...</div>
@@ -947,6 +942,6 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
-<script type="module" src="./auth.js?v=20261211-9"></script>
+<script type="module" src="./auth.js?v=20261211-10"></script>
 </body>
 </html>
