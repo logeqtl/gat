@@ -492,48 +492,24 @@ async function loadMaterialsTable() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session || !session.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
 
-    let startRow = 2;
-    let pageCount = 0;
-    let headers = [];
-    const records = [];
-    let hasMore = false;
+    const response = await fetch(SUPABASE_URL + "/functions/v1/sheets-api", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + session.access_token
+      },
+      body: JSON.stringify({ action: "materials" })
+    });
 
-    while (pageCount < 20) {
-      const response = await fetch(SUPABASE_URL + "/functions/v1/sheets-api", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + session.access_token
-        },
-        body: JSON.stringify({
-          action: "read",
-          sheet_name: "GAT",
-          start_row: startRow,
-          page_size: 500
-        })
-      });
-
-      let result = {};
-      try { result = await response.json(); } catch { /* resposta sem JSON */ }
-      if (!response.ok) throw new Error(result.message || "Não foi possível ler a aba GAT.");
-
-      if (!headers.length) headers = Array.isArray(result.headers) ? result.headers : [];
-      const pageRecords = Array.isArray(result.records) ? result.records : [];
-      pageRecords.forEach((record) => {
-        if (headers.some((name) => String(record[name] ?? "").trim() !== "")) records.push(record);
-      });
-
-      pageCount += 1;
-      if (!result.next_start_row) {
-        hasMore = false;
-        break;
-      }
-      startRow = Number(result.next_start_row);
-      hasMore = pageCount >= 20;
-    }
+    let result = {};
+    try { result = await response.json(); } catch { /* resposta sem JSON */ }
+    if (!response.ok) throw new Error(result.message || "Não foi possível carregar os dados e calcular as regras.");
 
     if (sequence !== materialsLoadSequence) return;
+
+    const headers = Array.isArray(result.headers) ? result.headers : [];
+    const records = Array.isArray(result.records) ? result.records : [];
 
     const thead = document.createElement("thead");
     const headingRow = document.createElement("tr");
@@ -553,7 +529,11 @@ async function loadMaterialsTable() {
       headers.forEach((name) => {
         const cell = document.createElement("td");
         const value = record[name];
-        cell.textContent = value === null || value === undefined ? "" : String(value);
+        cell.textContent = value === null || value === undefined ? "" : (
+          typeof value === "number"
+            ? value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
+            : String(value)
+        );
         if (cell.textContent) cell.title = cell.textContent;
         row.appendChild(cell);
       });
@@ -568,7 +548,7 @@ async function loadMaterialsTable() {
   } catch (error) {
     if (sequence !== materialsLoadSequence) return;
     status.className = "materials-status error";
-    status.textContent = error.message || "Falha ao carregar os dados da aba GAT.";
+    status.textContent = error.message || "Falha ao calcular os dados da aba GAT.";
     status.hidden = false;
     count.textContent = "ERRO NA CONSULTA";
   } finally {
