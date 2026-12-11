@@ -377,6 +377,7 @@
 
   .sheets-test-output{margin-top:14px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;color:#334155;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:52vh;overflow:auto}
   .sheets-test-button{border-color:#c7d9ee;background:#f8fbff;color:#244f7d}
+  #sheetsTestModal.is-open{display:grid!important}
 </style>
 </head>
 <body>
@@ -675,6 +676,8 @@
     <div class="admin-dialog-body"><div id="adminMessage" class="auth-message" role="status" aria-live="polite" hidden></div><div id="adminList"></div></div>
   </section>
 </div>
+
+</div>
 <div class="admin-modal" id="sheetsTestModal" hidden>
   <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="sheetsTestTitle">
     <header class="admin-dialog-head">
@@ -687,7 +690,6 @@
       <pre class="sheets-test-output" id="sheetsTestOutput" hidden></pre>
     </div>
   </section>
-</div>
 </div>
 
 <script>
