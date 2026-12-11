@@ -930,14 +930,16 @@ const megaData={
 };
 
 let currentMegaKey = null;
-let materialsPanelCache = null;
 
 function openMega(key){
   const d=megaData[key];if(!d)return;
 
+  // Move the rendered panel into a hidden, but still attached, host.
+  // That way an in-flight request can finish updating the table.
+  const cacheHost = document.getElementById('materialsPanelCache');
   if (currentMegaKey === 'mi01') {
     const currentPanel = mBody.querySelector('.materials-panel');
-    if (currentPanel) materialsPanelCache = currentPanel;
+    if (currentPanel && cacheHost) cacheHost.appendChild(currentPanel);
   }
 
   mCode.textContent=d.code;
@@ -946,10 +948,14 @@ function openMega(key){
   mBody.innerHTML=d.render();
 
   const isMaterials = key === 'mi01';
-  if (isMaterials && materialsPanelCache) {
+  let reusedMaterialsPanel = false;
+  if (isMaterials && cacheHost) {
+    const cachedPanel = cacheHost.querySelector('.materials-panel');
     const placeholder = mBody.querySelector('.materials-panel');
-    if (placeholder) placeholder.replaceWith(materialsPanelCache);
-    else mBody.appendChild(materialsPanelCache);
+    if (cachedPanel && placeholder) {
+      placeholder.replaceWith(cachedPanel);
+      reusedMaterialsPanel = true;
+    }
   }
 
   mCode.hidden = isMaterials;
@@ -963,15 +969,11 @@ function openMega(key){
   megaBackdrop.classList.add('show');
 
   currentMegaKey = key;
-  if (isMaterials && !materialsPanelCache) {
+  if (isMaterials && !reusedMaterialsPanel) {
     document.dispatchEvent(new CustomEvent('gat:load-materials'));
   }
 }
 function closeMega(){
-  if (currentMegaKey === 'mi01') {
-    const currentPanel = mBody.querySelector('.materials-panel');
-    if (currentPanel) materialsPanelCache = currentPanel;
-  }
   mega.classList.remove('show','is-materials');
   megaBackdrop.classList.remove('show');
 }
@@ -984,6 +986,7 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
+<div id="materialsPanelCache" hidden aria-hidden="true"></div>
 <script type="module" src="./auth.js?v=20261211-12"></script>
 </body>
 </html>
