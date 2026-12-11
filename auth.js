@@ -477,16 +477,14 @@ async function loadMaterialsTable() {
   const count = document.getElementById("materialsCount");
   const scroll = document.getElementById("materialsTableScroll");
   const table = document.getElementById("materialsTable");
-  const footnote = document.getElementById("materialsFootnote");
   const refresh = document.getElementById("materialsRefresh");
   if (!status || !count || !scroll || !table) return;
 
-  status.hidden = false;
+  status.hidden = true;
   status.className = "materials-status";
-  status.textContent = "Consultando a aba GAT no Google Sheets...";
-  count.textContent = "Atualizando...";
+  status.textContent = "";
+  count.textContent = "CARREGANDO...";
   scroll.hidden = true;
-  footnote.hidden = true;
   table.replaceChildren();
   if (refresh) refresh.disabled = true;
 
@@ -566,19 +564,13 @@ async function loadMaterialsTable() {
 
     scroll.hidden = false;
     count.textContent = records.length.toLocaleString("pt-BR") + " REGISTROS";
-    status.className = "materials-status success";
-    status.textContent = records.length
-      ? "Dados carregados diretamente da aba GAT. A tabela está em modo de consulta."
-      : "A aba GAT ainda não possui registros preenchidos abaixo do cabeçalho.";
-    footnote.textContent = "Atualizado em " + new Date().toLocaleString("pt-BR") +
-      (hasMore ? " · Exibindo os primeiros 10.000 registros. Há mais linhas disponíveis na planilha." : "") +
-      " · " + headers.length + " colunas identificadas pelo nome do cabeçalho.";
-    footnote.hidden = false;
+    status.hidden = true;
   } catch (error) {
     if (sequence !== materialsLoadSequence) return;
     status.className = "materials-status error";
     status.textContent = error.message || "Falha ao carregar os dados da aba GAT.";
-    count.textContent = "FALHA NA CONSULTA";
+    status.hidden = false;
+    count.textContent = "ERRO NA CONSULTA";
   } finally {
     if (sequence === materialsLoadSequence && refresh) refresh.disabled = false;
   }
