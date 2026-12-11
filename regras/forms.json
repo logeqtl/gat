@@ -29,7 +29,7 @@
           "operator": "equals_current_row_value",
           "current_row": {
             "sheet": "GAT",
-            "header": "CODIGO"
+            "header": "MATERIAL"
           }
         },
         {
@@ -62,7 +62,7 @@
           "operator": "equals_current_row_value",
           "current_row": {
             "sheet": "GAT",
-            "header": "CODIGO"
+            "header": "MATERIAL"
           }
         },
         {
@@ -98,7 +98,7 @@
           "operator": "equals_current_row_value",
           "current_row": {
             "sheet": "GAT",
-            "header": "CODIGO"
+            "header": "MATERIAL"
           }
         },
         {
@@ -130,6 +130,8 @@
   "notes": [
     "Os campos são sempre encontrados pelo nome atual do cabeçalho, nunca por letra ou posição fixa da coluna.",
     "Nenhuma coluna de cálculo será gravada na planilha por estas regras; os valores são calculados para exibição no GAT.",
-    "A regra GAT_CD foi registrada literalmente como DEPOSITO começa com CD. Portanto, CD07 também entra no resultado CD. Como ESTOQUE TOTAL soma CD07 + CD + PARCEIRO, esse depósito poderá ser contado duas vezes. Não foi aplicada exclusão que não foi solicitada."
+    "A regra GAT_CD foi registrada literalmente como DEPOSITO começa com CD. Portanto, CD07 também entra no resultado CD. Como ESTOQUE TOTAL soma CD07 + CD + PARCEIRO, esse depósito poderá ser contado duas vezes. Não foi aplicada exclusão que não foi solicitada.",
+    "Na aba GAT, a correspondência de material usa o cabeçalho MATERIAL, conforme a estrutura atual da planilha.",
+    "As regras são executadas no servidor para apresentação no GAT. Os resultados calculados não são gravados no Google Sheets."
   ]
 }
