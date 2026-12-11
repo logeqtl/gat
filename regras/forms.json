@@ -83,7 +83,7 @@
       ],
       "empty_sum_as": 0,
       "notes": [
-        "A condição starts_with CD inclui também depósitos CD07, CD01 etc."
+        "Considera depósitos iniciados por CD, exceto CD07, que é calculado separadamente na coluna GAT.CD07."
       ]
     },
     {
