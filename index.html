@@ -447,7 +447,10 @@
   .materials-source strong{font-size:11px;letter-spacing:1.4px;color:var(--ink-2)}
   .materials-source span{font-size:11px;color:var(--ink-3)}
   .materials-refresh{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:.16s;flex:0 0 38px}
-  .materials-refresh:hover{background:var(--sap-soft);color:var(--sap);border-color:#c8dafa}
+  .materials-refresh:hover,.materials-consult:hover{background:var(--sap-soft);color:var(--sap);border-color:#c8dafa}
+  .materials-consult{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:.16s;flex:0 0 38px}
+  .materials-consult img{width:22px;height:22px;object-fit:contain;display:block}
+  .materials-consult:disabled{opacity:.45;cursor:wait}
   .materials-refresh:disabled{opacity:.45;cursor:wait}
   .materials-refresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .materials-status{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#f8fafc;color:var(--ink-2);font-size:12px}
@@ -482,13 +485,18 @@
 
   .materials-header-count{margin-top:5px;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.7px;color:var(--ink-3);text-transform:uppercase}
   .materials-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:32px}
+  .stock-setup{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #dbe5f0;border-radius:10px;background:#f8fafc;color:#526176;font-size:10px;font-weight:700;letter-spacing:.25px}
+  .stock-setup[hidden]{display:none!important}
+  .stock-link-button{flex:0 0 auto;padding:8px 12px;border:1px solid #cbd8e8;border-radius:8px;background:#fff;color:#244f7d;font-size:10px;font-weight:800;letter-spacing:.3px;cursor:pointer}
+  .stock-link-button:hover{background:#edf5ff;border-color:#b6cce5}
+  .stock-link-button:disabled{opacity:.5;cursor:wait}
   .materials-status[hidden]{display:none!important}
   .materials-table-scroll{height:calc(100vh - 190px)}
   @media(max-width:760px){.materials-table-scroll{height:62vh;min-height:220px;max-height:62vh}}
 
   /* Busca geral e filtros persistentes de MATERIAIS */
-  .mega.is-materials .mega-head{align-items:center;gap:18px}
-  .mega.is-materials .mega-heading{flex:0 0 auto;min-width:190px}
+  .mega.is-materials .mega-head,.mega.is-stock .mega-head{align-items:center;gap:18px}
+  .mega.is-materials .mega-heading,.mega.is-stock .mega-heading{flex:0 0 auto;min-width:190px}
   .materials-global-search{position:relative;display:flex;align-items:center;flex:0 1 390px;width:min(390px,38vw);min-width:230px;margin-left:auto}
   .materials-global-search[hidden]{display:none!important}
   .materials-global-search>svg{position:absolute;left:14px;width:19px;height:19px;fill:none;stroke:#758195;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -509,7 +517,7 @@
   .materials-column-filter-clear[hidden]{display:none!important}
   .materials-filter-empty td{text-align:center;padding:20px;color:#64748b;background:#fff!important;font-size:12px}
   @media(max-width:760px){
-    .mega.is-materials .mega-head{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:10px 12px;align-items:start}
+    .mega.is-materials .mega-head,.mega.is-stock .mega-head{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:10px 12px;align-items:start}
     .mega.is-materials .mega-heading{grid-column:1;grid-row:1;min-width:0}
     .mega.is-materials .materials-global-search{grid-column:1/3;grid-row:2;width:100%;min-width:0;margin:0}
     .mega.is-materials .mega-close{grid-column:2;grid-row:1}
@@ -665,9 +673,9 @@
     <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-stock"/></svg>
     <div class="dock-fly">
       <div class="dock-fly-panel">
-        <div class="df-tile" data-sub="mb52-list" title="Lista de estoques">
+        <div class="df-tile" data-sub="mb52-stock" title="Estoque Geral">
           <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-stock"/></svg>
-          <span>Lista</span>
+          <span>Estoque Geral</span>
         </div>
         <div class="df-tile" data-sub="mb52-val" title="Valores em estoque">
           <svg class="ill-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#gat-money"/></svg>
@@ -846,12 +854,18 @@
       <div class="mh-code" id="mCode">MATERIAIS · BASE GAT</div>
       <h2 id="mTitle">MATERIAIS</h2>
       <div class="materials-header-count" id="materialsCount" hidden>CARREGANDO...</div>
+      <div class="materials-header-count" id="stockCount" hidden>AGUARDANDO CONSULTA...</div>
       <div class="mh-desc" id="mDesc">Preparação dos dados para o SAP Fiori · Lançamento físico com 187 itens catalogados.</div>
     </div>
     <div class="materials-global-search" id="materialsGlobalSearch" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
       <input id="materialsGlobalSearchInput" type="text" autocomplete="off" placeholder="Buscar em todos os campos..." aria-label="Busca geral em MATERIAIS">
       <button id="materialsGlobalSearchClear" type="button" aria-label="Limpar busca geral" title="Limpar busca" hidden>×</button>
+    </div>
+    <div class="materials-global-search" id="stockGlobalSearch" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+      <input id="stockGlobalSearchInput" type="text" autocomplete="off" placeholder="Buscar em todos os campos..." aria-label="Busca geral em ESTOQUE GERAL">
+      <button id="stockGlobalSearchClear" type="button" aria-label="Limpar busca geral" title="Limpar busca" hidden>×</button>
     </div>
     <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
@@ -938,7 +952,28 @@ const megaData={
 'mi01-change':{code:'MI01 · MODIFICAR',title:'Modificar Documento',desc:'Edição de documento de inventário existente.',render:()=>`<div class="mega-block"><h4>Documento</h4><div class="field"><b>Nº inventário</b><span>50001234</span></div><div class="field"><b>Centro</b><span>1000</span></div><div class="field"><b>Status</b><span><span class="badge warn">Em edição</span></span></div></div><button class="mega-cta">Abrir editor →</button>`},
 'mi04':{code:'MI04 · LANÇAR',title:'Lançar Contagem',desc:'Efetiva a contagem física no sistema SAP.',render:()=>`<div class="mega-block"><h4>Parâmetros de Lançamento</h4><div class="field"><b>Documento</b><span>50001234</span></div><div class="field"><b>Modo</b><span>Contagem completa</span></div><div class="field"><b>Verificação</b><span><span class="badge ok">Aprovado</span></span></div></div><button class="mega-cta">Lançar contagem →</button>`},
 'mi21':{code:'MI21 · EXIBIR',title:'Exibir Documento',desc:'Consulta de documento de inventário.',render:()=>`<div class="mega-block"><h4>Documento</h4><div class="field"><b>Nº inventário</b><span>50001234</span></div><div class="field"><b>Criado em</b><span>10/12/2026</span></div><div class="field"><b>Status</b><span><span class="badge ok">Lançado</span></span></div></div>`},
-'mb52-list':{code:'MB52 · LISTA',title:'Lista de Estoques',desc:'Consulta completa de saldo por material.',render:()=>`<div class="mega-grid"><div class="mega-stat"><div class="ms-label">Materiais</div><div class="ms-val">1.248</div><div class="ms-sub">Com saldo</div></div><div class="mega-stat"><div class="ms-label">Valor total</div><div class="ms-val">R$ 2.4M</div><div class="ms-sub">Estoque atual</div></div><div class="mega-stat"><div class="ms-label">Centros</div><div class="ms-val">04</div><div class="ms-sub">Ativos</div></div></div><div class="mega-block"><h4>Filtros</h4><div class="field"><b>Material</b><span>—</span></div><div class="field"><b>Centro</b><span>Todos</span></div><div class="field"><b>Depósito</b><span>Todos</span></div></div><button class="mega-cta">Executar consulta →</button>`},
+'mb52-stock':{code:'MB52 · ESTOQUE GERAL',title:'ESTOQUE GERAL',desc:'Consulta de estoque extraída do SAP MB52.',render:()=>`
+    <section class="materials-panel stock-panel">
+      <div class="materials-toolbar">
+        <button class="materials-filter-toggle" id="stockFilterToggle" type="button" title="Exibir filtros" aria-label="Exibir filtros" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.6 7.4v5.2l-5.8 2.9v-8.1L3.5 5Z" fill="#9DA2AE" stroke="#17213F" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 8h10" stroke="#F7F8FA" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <button class="materials-consult" id="stockConsult" type="button" title="CONSULTAR" aria-label="CONSULTAR">
+          <img src="https://cdn-icons-png.flaticon.com/512/81/81088.png" alt="">
+        </button>
+        <button class="materials-refresh" id="stockRefresh" type="button" title="Atualizar tabela" aria-label="Atualizar tabela">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg>
+        </button>
+      </div>
+      <div class="stock-setup" id="stockSetup" hidden>
+        <span id="stockSetupText">VINCULE UMA VEZ A PASTA DOWNLOADS PARA IMPORTAR O TEMP AUTOMATICAMENTE.</span>
+        <button class="stock-link-button" id="stockLinkDownloads" type="button">VINCULAR DOWNLOADS</button>
+      </div>
+      <div class="materials-status" id="stockStatus" role="status" aria-live="polite">PRONTO PARA CONSULTAR A MB52.</div>
+      <div class="materials-table-scroll" id="stockTableScroll" hidden>
+        <table class="materials-table" id="stockTable"></table>
+      </div>
+    </section>`},
 'mb52-val':{code:'MB52 · VALORES',title:'Valores em Estoque',desc:'Visão financeira dos estoques.',render:()=>`<div class="mega-block"><h4>Resumo financeiro</h4><div class="field"><b>Estoque próprio</b><span>R$ 1.8M</span></div><div class="field"><b>Estoque terceiros</b><span>R$ 620K</span></div><div class="field"><b>Total</b><span>R$ 2.4M</span></div></div>`},
 'mb52-exp':{code:'MB52 · EXPORTAR',title:'Exportar para Excel',desc:'Download da lista de estoques.',render:()=>`<div class="mega-block"><h4>Exportação</h4><div class="field"><b>Formato</b><span>XLSX</span></div><div class="field"><b>Linhas</b><span>1.248</span></div><div class="field"><b>Colunas</b><span>12</span></div></div><button class="mega-cta">Baixar planilha →</button>`},
 'cn52n-analise':{code:'CN52N · ANÁLISE',title:'Análise por PEP',desc:'Visão consolidada de reservas por elemento PEP.',render:()=>`<div class="mega-block"><h4>Elementos PEP</h4><div class="field"><b>P-2026-001</b><span>12 reservas</span></div><div class="field"><b>P-2026-002</b><span>08 reservas</span></div><div class="field"><b>P-2026-003</b><span>15 reservas</span></div></div><button class="mega-cta">Executar análise →</button>`},
@@ -1007,6 +1042,7 @@ function openMega(key){
   mBody.innerHTML=d.render();
 
   const isMaterials = key === 'mi01';
+  const isStock = key === 'mb52-stock';
   let reusedMaterialsPanel = false;
   if (isMaterials && cacheHost) {
     const cachedPanel = cacheHost.querySelector('.materials-panel');
@@ -1017,13 +1053,18 @@ function openMega(key){
     }
   }
 
-  mCode.hidden = isMaterials;
-  mDesc.hidden = isMaterials;
+  mCode.hidden = isMaterials || isStock;
+  mDesc.hidden = isMaterials || isStock;
   const materialsCount = document.getElementById('materialsCount');
   if (materialsCount) materialsCount.hidden = !isMaterials;
   const globalSearch = document.getElementById('materialsGlobalSearch');
   if (globalSearch) globalSearch.hidden = !isMaterials;
+  const stockCount = document.getElementById('stockCount');
+  if (stockCount) stockCount.hidden = !isStock;
+  const stockGlobalSearch = document.getElementById('stockGlobalSearch');
+  if (stockGlobalSearch) stockGlobalSearch.hidden = !isStock;
   mega.classList.toggle('is-materials', isMaterials);
+  mega.classList.toggle('is-stock', isStock);
   mega.classList.add('show');
   megaBackdrop.classList.add('show');
 
@@ -1031,9 +1072,12 @@ function openMega(key){
   if (isMaterials && !reusedMaterialsPanel) {
     document.dispatchEvent(new CustomEvent('gat:load-materials'));
   }
+  if (isStock) {
+    document.dispatchEvent(new CustomEvent('gat:open-stock'));
+  }
 }
 function closeMega(){
-  mega.classList.remove('show','is-materials');
+  mega.classList.remove('show','is-materials','is-stock');
   megaBackdrop.classList.remove('show');
 }
 document.getElementById('megaClose').addEventListener('click',closeMega);
@@ -1046,6 +1090,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-09"></script>
+<script type="module" src="./auth.js?v=20261212-10"></script>
 </body>
 </html>
