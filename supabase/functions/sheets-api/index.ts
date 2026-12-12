@@ -643,9 +643,7 @@ Deno.serve(async (request: Request) => {
             const descriptionValue = partnerDescriptionKey
               ? comparable(getSourceCell(partnerDescriptionKey, rowIndex)).trim()
               : "";
-            const partnerName = partnerDescriptionKey
-              ? (descriptionValue || "SEM DESCRIÇÃO")
-              : "DESCRICAO DEP. AINDA NÃO CADASTRADA";
+            const partnerName = descriptionValue;
             const center = comparable(getSourceCell(partnerCenterKey, rowIndex)).trim() || "CENTRO NÃO INFORMADO";
             const deposit = comparable(getSourceCell(partnerDepositKey, rowIndex)).trim() || "DEPÓSITO NÃO INFORMADO";
 
