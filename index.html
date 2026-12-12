@@ -979,7 +979,38 @@ const megaData={
 'database-consumo':{code:'BASE DE DADOS · CONSUMO',title:'CONSUMO',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>CONSUMO</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de consumo. As funcionalidades serão adicionadas posteriormente.</p></div>`},
 'database-reservas':{code:'BASE DE DADOS · RESERVAS',title:'RESERVAS',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>RESERVAS</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de reservas. As funcionalidades serão adicionadas posteriormente.</p></div>`},
 'database-plano':{code:'BASE DE DADOS · PLANO',title:'PLANO',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>PLANO</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de plano. As funcionalidades serão adicionadas posteriormente.</p></div>`},
-'database-estoque':{code:'BASE DE DADOS · ESTOQUE GERAL',title:'ESTOQUE GERAL',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>ESTOQUE GERAL</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de estoque geral. As funcionalidades serão adicionadas posteriormente.</p></div>`},
+'database-estoque':{
+  code:'BASE DE DADOS · ESTOQUE GERAL',
+  title:'ESTOQUE GERAL',
+  desc:'Consulta dinâmica da aba ESTOQUE GERAL. São exibidas todas as colunas com cabeçalho entre A e Z.',
+  render:()=>`
+    <section class="materials-panel stock-panel">
+      <div class="materials-toolbar">
+        <div class="materials-source">
+          <strong>SALDO DISPONÍVEL</strong>
+          <span id="stockUpdatedAt">Consultando última atualização...</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="materials-filter-toggle" id="stockFilterToggle" type="button" title="Exibir filtros" aria-label="Exibir filtros" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.6 7.4v5.2l-5.8 2.9v-8.1L3.5 5Z" fill="#9DA2AE" stroke="#17213F" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="materials-refresh" id="stockRefresh" type="button" title="Atualizar estoque" aria-label="Atualizar estoque">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="materials-global-search stock-global-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input id="stockGlobalSearchInput" type="text" autocomplete="off" placeholder="Buscar em todos os campos..." aria-label="Busca geral no estoque">
+        <button id="stockGlobalSearchClear" type="button" aria-label="Limpar busca geral" hidden>×</button>
+      </div>
+      <div id="stockCount" class="materials-header-count">CARREGANDO...</div>
+      <div class="materials-status" id="stockStatus" role="status" hidden></div>
+      <div class="materials-table-scroll" id="stockTableScroll" hidden>
+        <table class="materials-table" id="stockTable"></table>
+      </div>
+    </section>`
+},
 'database-pedidos':{code:'BASE DE DADOS · PEDIDOS',title:'PEDIDOS',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>PEDIDOS</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de pedidos. As funcionalidades serão adicionadas posteriormente.</p></div>`},
 'database-requisicoes':{code:'BASE DE DADOS · REQUISIÇÕES',title:'REQUISIÇÕES',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>REQUISIÇÕES</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de requisições. As funcionalidades serão adicionadas posteriormente.</p></div>`},
 'database-intercompany':{code:'BASE DE DADOS · INTERCOMPANY',title:'INTERCOMPANY',desc:'Categoria da Base de Dados. Estrutura visual inicial, aguardando integração.',render:()=>`<div class="mega-block"><h4>INTERCOMPANY</h4><p style="font-size:12px;color:var(--ink-2);line-height:1.5">Área reservada para consulta e gerenciamento de intercompany. As funcionalidades serão adicionadas posteriormente.</p></div>`},
@@ -996,7 +1027,7 @@ function openMega(key){
   // Move the rendered panel into a hidden, but still attached, host.
   // That way an in-flight request can finish updating the table.
   const cacheHost = document.getElementById('materialsPanelCache');
-  if (currentMegaKey === 'mi01') {
+  if (currentMegaKey === 'mi01' || currentMegaKey === 'database-estoque') {
     const currentPanel = mBody.querySelector('.materials-panel');
     if (currentPanel && cacheHost) cacheHost.appendChild(currentPanel);
   }
@@ -1007,14 +1038,20 @@ function openMega(key){
   mBody.innerHTML=d.render();
 
   const isMaterials = key === 'mi01';
+  const isStock = key === 'database-estoque';
   let reusedMaterialsPanel = false;
   if (isMaterials && cacheHost) {
-    const cachedPanel = cacheHost.querySelector('.materials-panel');
-    const placeholder = mBody.querySelector('.materials-panel');
+    const cachedPanel = cacheHost.querySelector('.materials-panel:not(.stock-panel)');
+    const placeholder = mBody.querySelector('.materials-panel:not(.stock-panel)');
     if (cachedPanel && placeholder) {
       placeholder.replaceWith(cachedPanel);
       reusedMaterialsPanel = true;
     }
+  }
+  if (isStock && cacheHost) {
+    const cachedStock = cacheHost.querySelector('.stock-panel');
+    const stockPlaceholder = mBody.querySelector('.stock-panel');
+    if (cachedStock && stockPlaceholder) stockPlaceholder.replaceWith(cachedStock);
   }
 
   mCode.hidden = isMaterials;
@@ -1031,8 +1068,16 @@ function openMega(key){
   if (isMaterials && !reusedMaterialsPanel) {
     document.dispatchEvent(new CustomEvent('gat:load-materials'));
   }
+  if (isStock) document.dispatchEvent(new CustomEvent('gat:load-stock-general'));
+  // Busca em segundo plano durante a abertura de MATERIAIS; não atrasa a tela atual.
+  if (isMaterials) document.dispatchEvent(new CustomEvent('gat:prefetch-stock-general'));
 }
 function closeMega(){
+  const cacheHost = document.getElementById('materialsPanelCache');
+  if (cacheHost && (currentMegaKey === 'mi01' || currentMegaKey === 'database-estoque')) {
+    const panel = mBody.querySelector('.materials-panel');
+    if (panel) cacheHost.appendChild(panel);
+  }
   mega.classList.remove('show','is-materials');
   megaBackdrop.classList.remove('show');
 }
