@@ -4,6 +4,7 @@ const SUPABASE_URL = "https://cbeoocbavfbkcgeseitk.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fWkBteGejlLqLSw7QfJkBA_no0Fg--c";
 const LOGIN_FUNCTION_URL = SUPABASE_URL + "/functions/v1/auth-login";
 const NOTIFY_FUNCTION_URL = SUPABASE_URL + "/functions/v1/notify-user-approval";
+const ADMIN_USERS_FUNCTION_URL = SUPABASE_URL + "/functions/v1/admin-users";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -153,7 +154,7 @@ function showApplication(profile) {
 async function getOwnProfile(userId) {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, email, phone, role, approval_status")
+    .select("id, username, email, phone, role, approval_status, is_blocked")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw error;
@@ -186,6 +187,11 @@ async function checkSession() {
     // Nesse caso, a tela de redefinição deve prevalecer sobre a abertura normal do app.
     if (passwordRecoveryMode) {
       showRecovery("Defina sua nova senha abaixo.", "info");
+      return;
+    }
+    if (profile?.is_blocked) {
+      await supabase.auth.signOut();
+      showLogin("Seu acesso está bloqueado pelo administrador do GAT.", "error");
       return;
     }
     if (!profile || profile.approval_status !== "approved") {
@@ -254,6 +260,7 @@ $("#loginForm").addEventListener("submit", async (event) => {
     const messages = {
       PENDING_APPROVAL: "Cadastro localizado, mas ainda aguarda aprovação do administrador.",
       ACCOUNT_REJECTED: "Seu cadastro foi recusado. Entre em contato com o administrador.",
+      ACCOUNT_BLOCKED: "Seu acesso está bloqueado pelo administrador do GAT.",
       EMAIL_NOT_CONFIRMED: "Confirme seu endereço de e-mail pelo link enviado antes de entrar.",
       INVALID_CREDENTIALS: "Usuário/e-mail ou senha inválidos."
     };
