@@ -31,6 +31,12 @@ const adminAccessButton = $("#adminAccessButton");
 const adminModal = $("#adminModal");
 const adminList = $("#adminList");
 const adminMessage = $("#adminMessage");
+const adminTabRequests = $("#adminTabRequests");
+const adminTabUsers = $("#adminTabUsers");
+const adminPendingCount = $("#adminPendingCount");
+const adminSearchInput = $("#adminSearchInput");
+let adminUsersCache = [];
+let adminCurrentTab = "requests";
 const sheetsTestButton = $("#sheetsTestButton");
 const sheetsTestModal = $("#sheetsTestModal");
 const sheetsTestMessage = $("#sheetsTestMessage");
@@ -1099,73 +1105,169 @@ async function notifyUserApproval(userId, status) {
   return result;
 }
 
-async function loadPendingUsers() {
-  adminList.innerHTML = '<div class="admin-empty">Carregando solicitações...</div>';
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, email, phone, created_at")
-    .eq("approval_status", "pending")
-    .order("created_at", { ascending: true });
+async function callAdminUsers(action, payload = {}) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error("Sua sessão administrativa expirou.");
 
-  if (error) {
-    adminList.innerHTML = '<div class="admin-empty error">' + escapeHtml(error.message) + '</div>';
-    return;
-  }
-  if (!data || !data.length) {
-    adminList.innerHTML = '<div class="admin-empty">Não há cadastros aguardando aprovação.</div>';
-    return;
-  }
+  const response = await fetch(ADMIN_USERS_FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + session.access_token
+    },
+    body: JSON.stringify({ action, ...payload })
+  });
 
-  adminList.innerHTML = data.map((user) =>
-    '<article class="pending-user">' +
-      '<div class="pending-user-main">' +
-        '<b>' + escapeHtml(user.username) + '</b>' +
-        '<span>' + escapeHtml(user.email) + '</span>' +
-        '<small>' + escapeHtml(user.phone) + ' · ' + new Date(user.created_at).toLocaleString("pt-BR") + '</small>' +
-      '</div>' +
-      '<div class="pending-user-actions">' +
-        '<button type="button" class="approve-user" data-user-id="' + escapeHtml(user.id) + '" data-status="approved">APROVAR</button>' +
-        '<button type="button" class="reject-user" data-user-id="' + escapeHtml(user.id) + '" data-status="rejected">RECUSAR</button>' +
-      '</div>' +
-    '</article>'
-  ).join("");
+  let result = {};
+  try { result = await response.json(); } catch { /* resposta sem JSON */ }
+  if (!response.ok) throw new Error(result.message || "Não foi possível executar a ação administrativa.");
+  return result;
 }
 
+function setAdminTab(tab) {
+  adminCurrentTab = tab === "users" ? "users" : "requests";
+  adminTabRequests.classList.toggle("active", adminCurrentTab === "requests");
+  adminTabUsers.classList.toggle("active", adminCurrentTab === "users");
+  adminTabRequests.setAttribute("aria-selected", adminCurrentTab === "requests" ? "true" : "false");
+  adminTabUsers.setAttribute("aria-selected", adminCurrentTab === "users" ? "true" : "false");
+  renderAdminUsers();
+}
+
+function renderAdminUsers() {
+  const search = normalizeMaterialsSearch(adminSearchInput?.value || "");
+  const pending = adminUsersCache.filter((user) => user.approval_status === "pending");
+  const filtered = adminUsersCache.filter((user) => {
+    const isPending = user.approval_status === "pending";
+    if (adminCurrentTab === "requests" && !isPending) return false;
+    if (adminCurrentTab === "users" && isPending) return false;
+    if (!search) return true;
+    return [user.username, user.email, user.phone]
+      .some((value) => normalizeMaterialsSearch(value || "").includes(search));
+  });
+
+  adminPendingCount.textContent = String(pending.length);
+  if (!filtered.length) {
+    adminList.innerHTML = adminCurrentTab === "requests"
+      ? '<div class="admin-empty">Não há solicitações aguardando aprovação.</div>'
+      : '<div class="admin-empty">Nenhum usuário encontrado.</div>';
+    return;
+  }
+
+  adminList.innerHTML = filtered.map((user) => {
+    const name = escapeHtml(user.username || "USUÁRIO SEM NOME");
+    const email = escapeHtml(user.email || "");
+    const phone = escapeHtml(user.phone || "TELEFONE NÃO INFORMADO");
+    const created = user.created_at ? new Date(user.created_at).toLocaleString("pt-BR") : "";
+    const isAdmin = user.role === "admin";
+    let statusText = "ACESSO REVOGADO";
+    let statusClass = "revoked";
+    if (user.approval_status === "pending") {
+      statusText = "AGUARDANDO APROVAÇÃO";
+      statusClass = "pending";
+    } else if (user.approval_status === "approved" && user.is_blocked) {
+      statusText = "BLOQUEADO";
+      statusClass = "blocked";
+    } else if (user.approval_status === "approved") {
+      statusText = isAdmin ? "ADMINISTRADOR" : "ATIVO";
+      statusClass = isAdmin ? "admin" : "approved";
+    }
+
+    let actions = "";
+    if (user.approval_status === "pending") {
+      actions =
+        '<button type="button" class="approve-user" data-admin-action="status" data-user-id="' + escapeHtml(user.id) + '" data-status="approved">APROVAR</button>' +
+        '<button type="button" class="reject-user" data-admin-action="status" data-user-id="' + escapeHtml(user.id) + '" data-status="rejected">RECUSAR</button>';
+    } else if (user.approval_status === "approved" && !isAdmin) {
+      if (user.is_blocked) {
+        actions = '<button type="button" class="unblock-user" data-admin-action="block" data-user-id="' + escapeHtml(user.id) + '" data-blocked="false">DESBLOQUEAR</button>';
+      } else {
+        actions = '<button type="button" class="block-user" data-admin-action="block" data-user-id="' + escapeHtml(user.id) + '" data-blocked="true">BLOQUEAR</button>';
+      }
+    }
+
+    return '<article class="pending-user">' +
+      '<div class="pending-user-main">' +
+        '<div class="admin-user-title"><b>' + name + '</b><span class="admin-user-status ' + statusClass + '">' + statusText + '</span></div>' +
+        '<span>' + email + '</span>' +
+        '<small>' + phone + (created ? " · CADASTRO: " + escapeHtml(created) : "") + '</small>' +
+      '</div>' +
+      (actions ? '<div class="pending-user-actions">' + actions + '</div>' : '') +
+    '</article>';
+  }).join("");
+}
+
+async function loadPendingUsers() {
+  adminList.innerHTML = '<div class="admin-empty">Carregando usuários...</div>';
+  setMessage(adminMessage, "", "info");
+  try {
+    const result = await callAdminUsers("list");
+    adminUsersCache = Array.isArray(result.users) ? result.users : [];
+    renderAdminUsers();
+  } catch (error) {
+    adminList.innerHTML = '<div class="admin-empty error">' + escapeHtml(error.message || "Falha ao carregar usuários.") + '</div>';
+  }
+}
+
+adminTabRequests.addEventListener("click", () => setAdminTab("requests"));
+adminTabUsers.addEventListener("click", () => setAdminTab("users"));
+adminSearchInput.addEventListener("input", renderAdminUsers);
+
 adminList.addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-user-id]");
+  const button = event.target.closest("button[data-admin-action][data-user-id]");
   if (!button) return;
 
   const userId = button.dataset.userId;
+  const actionType = button.dataset.adminAction;
+  const blocked = button.dataset.blocked === "true";
   const status = button.dataset.status;
-  const action = status === "approved" ? "aprovar" : "recusar";
-  if (!confirm("Confirma " + action + " este cadastro?")) return;
+  const user = adminUsersCache.find((item) => item.id === userId);
+  const label = user?.username || user?.email || "este usuário";
+
+  let confirmation = "";
+  if (actionType === "status") {
+    confirmation = status === "approved"
+      ? "Confirma a aprovação do cadastro de " + label + "?"
+      : "Confirma a recusa da solicitação de " + label + "?";
+  } else {
+    confirmation = blocked
+      ? "Confirma o bloqueio de " + label + "? O acesso ao GAT será suspenso."
+      : "Confirma o desbloqueio de " + label + "?";
+  }
+  if (!confirm(confirmation)) return;
 
   button.disabled = true;
-  setMessage(adminMessage, "", "info");
-  const { error } = await supabase.rpc("admin_set_user_status", {
-    p_user_id: userId,
-    p_status: status
-  });
-
-  if (error) {
-    setMessage(adminMessage, error.message, "error");
-    button.disabled = false;
-    return;
-  }
+  setMessage(adminMessage, actionType === "status" ? "Atualizando solicitação..." : "Atualizando acesso...", "info");
 
   try {
-    await notifyUserApproval(userId, status);
-    setMessage(adminMessage, "Cadastro " + (status === "approved" ? "aprovado" : "recusado") + " e e-mail enviado.", "success");
+    if (actionType === "status") {
+      await callAdminUsers("set_status", { user_id: userId, status });
+      try {
+        await notifyUserApproval(userId, status);
+        setMessage(adminMessage, status === "approved"
+          ? "Cadastro aprovado e e-mail enviado."
+          : "Solicitação recusada e e-mail enviado.", "success");
+      } catch (notificationError) {
+        setMessage(
+          adminMessage,
+          (status === "approved" ? "Cadastro aprovado" : "Solicitação recusada") +
+            ", mas a notificação não foi enviada: " + notificationError.message,
+          "warning"
+        );
+      }
+    } else {
+      await callAdminUsers("set_blocked", { user_id: userId, blocked });
+      setMessage(
+        adminMessage,
+        blocked ? "Usuário bloqueado com sucesso." : "Usuário desbloqueado com sucesso.",
+        "success"
+      );
+    }
+    await loadPendingUsers();
   } catch (error) {
-    console.warn("Status atualizado, mas notificação não enviada:", error);
-    setMessage(
-      adminMessage,
-      "Cadastro " + (status === "approved" ? "aprovado" : "recusado") + ", mas o e-mail não foi enviado: " +
-      error.message + ". Configure RESEND_API_KEY e RESEND_FROM_EMAIL nas Edge Function Secrets.",
-      "warning"
-    );
+    setMessage(adminMessage, error.message || "Não foi possível concluir a ação.", "error");
+    button.disabled = false;
   }
-  await loadPendingUsers();
 });
 
 supabase.auth.onAuthStateChange((event) => {
