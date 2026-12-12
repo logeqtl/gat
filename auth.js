@@ -172,6 +172,12 @@ async function checkSession() {
 
   try {
     const profile = await getOwnProfile(session.user.id);
+    // O evento PASSWORD_RECOVERY pode chegar enquanto o perfil está sendo consultado.
+    // Nesse caso, a tela de redefinição deve prevalecer sobre a abertura normal do app.
+    if (passwordRecoveryMode) {
+      showRecovery("Defina sua nova senha abaixo.", "info");
+      return;
+    }
     if (!profile || profile.approval_status !== "approved") {
       await supabase.auth.signOut();
       if (profile && profile.approval_status === "rejected") {
@@ -183,6 +189,10 @@ async function checkSession() {
     }
     showApplication(profile);
   } catch (error) {
+    if (passwordRecoveryMode) {
+      showRecovery("Defina sua nova senha abaixo.", "info");
+      return;
+    }
     console.error("Falha ao validar o perfil:", error);
     await supabase.auth.signOut();
     showLogin("Não foi possível validar suas permissões. Tente novamente.", "error");
