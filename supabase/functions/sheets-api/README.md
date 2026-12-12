@@ -6,10 +6,11 @@ Google spreadsheet ID: `1Rn5AA5RiygPI3qNsCX0QMjDghoLk6nDMEMG9Jz8-3W8`
 
 ## Security
 
-- Every request requires a valid Supabase user session.
-- The user's profile must have `approval_status = approved`.
+- User-facing actions (`inspect`, `materials`, `stock_general`, `read`, `append`, and `update`) require a valid Supabase user session and an approved, non-blocked profile.
 - `inspect` is restricted to approved administrators.
-- Approved users can use `read`, `append`, and `update`.
+- The technical `sync_stock` action is the only exception: it authenticates with the custom `x-gat-sync-token` header and is restricted to the `ESTOQUE GERAL` tab.
+- The technical token is stored only in Supabase Function Secrets as `GAT_SHEETS_SYNC_TOKEN`; never commit it to GitHub or expose it in the browser.
+- `sync_stock` replaces values only from `A2:Z`, preserves row 1, and records the update time in `AA2` (with `AA1` reserved for the `ATUALIZADO` header).
 - Google service-account credentials are stored only in Supabase Function Secrets under `GOOGLE_SERVICE_ACCOUNT_JSON`.
 - Never place the Google service-account JSON, private key, or Supabase secret key in GitHub or frontend code.
 - Update requests require the previous value for every edited field (`expected`) to detect stale edits.
@@ -86,9 +87,9 @@ Updates must identify the record using the `CHAVE` header. The identifying field
 
 ## Current scope
 
-Implemented: inspect, paginated read, aggregated `materials` read with dynamic rules from `regras/forms.json`, header-based append and update.
+Implemented: inspect, paginated read, aggregated `materials` read with dynamic rules from `regras/forms.json`, dynamic `stock_general` read for `ESTOQUE GERAL`, technical `sync_stock` synchronization with timestamp, header-based append and update.
 
-Not yet implemented: delete, add/rename sheet tabs, add/rename headers, UI for editing rows, and automated synchronization from another workbook.
+Not yet implemented: delete, add/rename sheet tabs, add/rename headers, and UI for editing rows.
 
 ## Materials calculation action
 
@@ -101,3 +102,20 @@ Example:
 ```
 
 The browser receives the complete result in one request. The function uses Google Sheets `values:batchGet` for grouped reads and caches the Google OAuth access token in a warm Edge Function instance.
+
+
+## ESTOQUE GERAL action
+
+The `stock_general` action reads the `ESTOQUE GERAL` tab using one Google Sheets `values:batchGet` request. It reads the header row and records from columns A:Z, plus the timestamp at AA2. Only columns with a non-empty header in row 1 are returned, so adding a new header anywhere before AA automatically adds that column to the browser table. The value in AA1 is not a data column; it is the label `ATUALIZADO`.
+
+Example:
+
+```json
+{ "action": "stock_general" }
+```
+
+The response contains `headers`, `records`, `record_count`, and `updated_at`. The web app starts this request in the background when MATERIAIS opens and keeps a short in-memory cache, so entering ESTOQUE GERAL normally reuses the result.
+
+## Technical stock synchronization
+
+The Python MB52 export calls `sync_stock` with the technical secret in the `x-gat-sync-token` header. The request is limited to the `ESTOQUE GERAL` sheet and up to 50,000 rows / 26 columns. The function clears old data in A2:Z, writes the new values, and writes the current São Paulo date/time to AA2 in the same values batch update. Row 1 is preserved.
