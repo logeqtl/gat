@@ -51,7 +51,7 @@ Deno.serve(async (request: Request) => {
     const column = identifier.includes("@") ? "email" : "username";
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("id, username, email, phone, role, approval_status")
+      .select("id, username, email, phone, role, approval_status, is_blocked")
       .eq(column, identifier)
       .maybeSingle();
 
@@ -61,6 +61,9 @@ Deno.serve(async (request: Request) => {
     }
     if (!profile) {
       return jsonResponse({ code: "INVALID_CREDENTIALS", message: "Usuário/e-mail ou senha inválidos." }, 401);
+    }
+    if (profile.is_blocked) {
+      return jsonResponse({ code: "ACCOUNT_BLOCKED", message: "Este acesso está bloqueado. Entre em contato com o administrador do GAT." }, 403);
     }
 
     const { data: authData, error: authError } = await authClient.auth.signInWithPassword({
