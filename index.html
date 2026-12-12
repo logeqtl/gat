@@ -1007,9 +1007,11 @@ const megaData={
         </div>
       </div>
       <div id="stockCount" class="materials-header-count">CARREGANDO...</div>
-      <div class="materials-status" id="stockStatus" role="status" hidden></div>
-      <div class="materials-table-scroll" id="stockTableScroll" hidden>
-        <table class="materials-table" id="stockTable"></table>
+      <div class="materials-status" id="stockStatus" role="status">PREPARANDO CONSULTA DO ESTOQUE...</div>
+      <div class="materials-table-scroll" id="stockTableScroll">
+        <table class="materials-table" id="stockTable">
+          <tbody><tr><td class="stock-loading-cell" colspan="8">CARREGANDO DADOS DO ESTOQUE...</td></tr></tbody>
+        </table>
       </div>
     </section>`
 },
@@ -1073,7 +1075,14 @@ function openMega(key){
   if (isMaterials && !reusedMaterialsPanel) {
     document.dispatchEvent(new CustomEvent('gat:load-materials'));
   }
-  if (isStock) document.dispatchEvent(new CustomEvent('gat:load-stock-general'));
+  // Deixa o navegador pintar o painel antes de iniciar sessão/requisição do estoque.
+  if (isStock) {
+    requestAnimationFrame(() => {
+      if (currentMegaKey === key && mega.classList.contains('show')) {
+        document.dispatchEvent(new CustomEvent('gat:load-stock-general'));
+      }
+    });
+  }
   // Busca em segundo plano durante a abertura de MATERIAIS; não atrasa a tela atual.
   if (isMaterials) document.dispatchEvent(new CustomEvent('gat:prefetch-stock-general'));
 }
@@ -1096,6 +1105,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-13-stock-progressive"></script>
+<script type="module" src="./auth.js?v=20261212-14-stock-paint-first"></script>
 </body>
 </html>
