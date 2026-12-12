@@ -488,7 +488,9 @@
 
   /* Busca geral e filtros persistentes de MATERIAIS */
   .mega.is-materials .mega-head{align-items:center;gap:18px}
-  .mega.is-materials .mega-heading{flex:0 0 auto;min-width:190px}
+  .mega.is-materials .mega-heading,.mega.is-stock .mega-heading{flex:0 0 auto;min-width:190px}
+  .mega.is-stock .mega-head{align-items:center;gap:18px}
+  .mega.is-stock .stock-global-search{display:flex}
   .materials-global-search{position:relative;display:flex;align-items:center;flex:0 1 390px;width:min(390px,38vw);min-width:230px;margin-left:auto}
   .materials-global-search[hidden]{display:none!important}
   .materials-global-search>svg{position:absolute;left:14px;width:19px;height:19px;fill:none;stroke:#758195;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -510,9 +512,9 @@
   .materials-filter-empty td{text-align:center;padding:20px;color:#64748b;background:#fff!important;font-size:12px}
   @media(max-width:760px){
     .mega.is-materials .mega-head{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:10px 12px;align-items:start}
-    .mega.is-materials .mega-heading{grid-column:1;grid-row:1;min-width:0}
-    .mega.is-materials .materials-global-search{grid-column:1/3;grid-row:2;width:100%;min-width:0;margin:0}
-    .mega.is-materials .mega-close{grid-column:2;grid-row:1}
+    .mega.is-materials .mega-heading,.mega.is-stock .mega-heading{grid-column:1;grid-row:1;min-width:0}
+    .mega.is-materials .materials-global-search,.mega.is-stock .stock-global-search{grid-column:1/3;grid-row:2;width:100%;min-width:0;margin:0}
+    .mega.is-materials .mega-close,.mega.is-stock .mega-close{grid-column:2;grid-row:1}
   }
 
 
@@ -853,6 +855,11 @@
       <input id="materialsGlobalSearchInput" type="text" autocomplete="off" placeholder="Buscar em todos os campos..." aria-label="Busca geral em MATERIAIS">
       <button id="materialsGlobalSearchClear" type="button" aria-label="Limpar busca geral" title="Limpar busca" hidden>×</button>
     </div>
+    <div class="materials-global-search stock-global-search" id="stockGlobalSearch" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+      <input id="stockGlobalSearchInput" type="text" autocomplete="off" placeholder="Buscar em todos os campos..." aria-label="Busca geral no estoque">
+      <button id="stockGlobalSearchClear" type="button" aria-label="Limpar busca geral" title="Limpar busca" hidden>×</button>
+    </div>
     <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div class="mega-body" id="mBody"></div>
@@ -999,11 +1006,6 @@ const megaData={
           </button>
         </div>
       </div>
-      <div class="materials-global-search stock-global-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-        <input id="stockGlobalSearchInput" type="text" autocomplete="off" placeholder="Buscar em todos os campos..." aria-label="Busca geral no estoque">
-        <button id="stockGlobalSearchClear" type="button" aria-label="Limpar busca geral" hidden>×</button>
-      </div>
       <div id="stockCount" class="materials-header-count">CARREGANDO...</div>
       <div class="materials-status" id="stockStatus" role="status" hidden></div>
       <div class="materials-table-scroll" id="stockTableScroll" hidden>
@@ -1060,7 +1062,10 @@ function openMega(key){
   if (materialsCount) materialsCount.hidden = !isMaterials;
   const globalSearch = document.getElementById('materialsGlobalSearch');
   if (globalSearch) globalSearch.hidden = !isMaterials;
+  const stockGlobalSearch = document.getElementById('stockGlobalSearch');
+  if (stockGlobalSearch) stockGlobalSearch.hidden = !isStock;
   mega.classList.toggle('is-materials', isMaterials);
+  mega.classList.toggle('is-stock', isStock);
   mega.classList.add('show');
   megaBackdrop.classList.add('show');
 
@@ -1078,7 +1083,7 @@ function closeMega(){
     const panel = mBody.querySelector('.materials-panel');
     if (panel) cacheHost.appendChild(panel);
   }
-  mega.classList.remove('show','is-materials');
+  mega.classList.remove('show','is-materials','is-stock');
   megaBackdrop.classList.remove('show');
 }
 document.getElementById('megaClose').addEventListener('click',closeMega);
@@ -1091,6 +1096,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-11-stock"></script>
+<script type="module" src="./auth.js?v=20261212-12-stock-search-top"></script>
 </body>
 </html>
