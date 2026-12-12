@@ -1075,12 +1075,16 @@ function openMega(key){
   if (isMaterials && !reusedMaterialsPanel) {
     document.dispatchEvent(new CustomEvent('gat:load-materials'));
   }
-  // Deixa o navegador pintar o painel antes de iniciar sessão/requisição do estoque.
+  // Primeiro frame: o navegador desenha a janela aberta.
+  // Segundo frame: somente depois da primeira pintura inicia a leitura do estoque.
+  // Um único requestAnimationFrame não basta: seus callbacks executam ANTES da pintura.
   if (isStock) {
     requestAnimationFrame(() => {
-      if (currentMegaKey === key && mega.classList.contains('show')) {
-        document.dispatchEvent(new CustomEvent('gat:load-stock-general'));
-      }
+      requestAnimationFrame(() => {
+        if (currentMegaKey === key && mega.classList.contains('show')) {
+          document.dispatchEvent(new CustomEvent('gat:load-stock-general'));
+        }
+      });
     });
   }
   // Busca em segundo plano durante a abertura de MATERIAIS; não atrasa a tela atual.
@@ -1105,6 +1109,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-14-stock-paint-first"></script>
+<script type="module" src="./auth.js?v=20261212-15-stock-after-first-paint"></script>
 </body>
 </html>
