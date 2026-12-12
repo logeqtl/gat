@@ -406,18 +406,7 @@
   }
 
 
-  .sheets-test-output{margin-top:14px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;color:#334155;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:52vh;overflow:auto}
-  .sheets-test-button{border-color:#c7d9ee;background:#f8fbff;color:#244f7d}
-  #sheetsTestModal.is-open{display:grid!important}
 
-  .sheets-read-select{margin-top:10px;margin-bottom:0}
-  .sheets-read-button{margin-top:10px;background:linear-gradient(135deg,#334155,#64748b);box-shadow:0 7px 16px rgba(15,23,42,.12)}
-  .sheets-read-output{margin-top:14px;max-height:52vh;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
-  .sheets-read-summary{padding:11px 13px;font-size:11px;color:#475569;border-bottom:1px solid #e2e8f0;background:#f8fafc}
-  .sheets-read-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
-  .sheets-read-table th,.sheets-read-table td{padding:8px 10px;border-bottom:1px solid #edf0f5;text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis}
-  .sheets-read-table th{position:sticky;top:0;background:#f1f5f9;color:#475569;font-weight:750}
-  .sheets-read-empty{padding:20px;text-align:center;color:#64748b;font-size:12px}
 
   /* Identidade visual e ícones ilustrativos GAT / GoPOSTES */
   .brand-logo{width:44px;height:44px;flex:0 0 44px;display:block;object-fit:contain;border-radius:10px;background:transparent;box-shadow:none}
@@ -644,7 +633,6 @@
       <button class="avatar" id="userMenuToggle" type="button" aria-label="Opções do usuário" aria-expanded="false" title="Opções do usuário">U</button>
       <div class="user-menu" id="userMenu" hidden>
         <button class="admin-access-button" id="adminAccessButton" type="button" hidden>ACESSOS</button>
-        <button class="admin-access-button sheets-test-button" id="sheetsTestButton" type="button" hidden>TESTAR PLANILHA</button>
       </div>
     </div>
     <button class="logout-icon-button" id="logoutButton" type="button" title="Sair" aria-label="Sair">
@@ -868,6 +856,8 @@
     <button class="mega-close" id="megaClose" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div class="mega-body" id="mBody"></div>
+</aside>
+
 <div class="admin-modal" id="adminModal" hidden>
   <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
     <header class="admin-dialog-head">
@@ -885,23 +875,6 @@
     </div>
   </section>
 </div>
-
-</div>
-<div class="admin-modal" id="sheetsTestModal" hidden>
-  <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="sheetsTestTitle">
-    <header class="admin-dialog-head">
-      <div><h2 id="sheetsTestTitle">CONEXÃO COM GOOGLE SHEETS</h2><p>Leitura de abas e cabeçalhos. Nenhum dado será alterado.</p></div>
-      <button class="admin-dialog-close" type="button" id="closeSheetsTestModal" aria-label="Fechar">×</button>
-    </header>
-    <div class="admin-dialog-body">
-      <div id="sheetsTestMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
-      <button class="auth-primary" id="runSheetsTest" type="button">TESTAR CONEXÃO</button>
-      <select class="auth-input sheets-read-select" id="sheetsReadSheet" aria-label="Selecionar aba para leitura" hidden></select>
-      <button class="auth-primary sheets-read-button" id="runSheetsRead" type="button" hidden>LER DADOS DA ABA</button>
-      <pre class="sheets-test-output" id="sheetsTestOutput" hidden></pre>
-      <div class="sheets-read-output" id="sheetsReadOutput" hidden></div>
-    </div>
-  </section>
 </div>
 
 <script>
@@ -1073,6 +1046,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-08"></script>
+<script type="module" src="./auth.js?v=20261212-09"></script>
 </body>
 </html>
