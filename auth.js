@@ -600,6 +600,40 @@ function applyMaterialsFilters() {
   });
 }
 
+function lockMaterialsColumnWidths(table) {
+  if (!table || table.dataset.columnWidthsLocked === "true") return;
+
+  const headingRow = table.tHead?.rows?.[0];
+  if (!headingRow || !headingRow.cells.length) return;
+
+  // Captura as larguras antes de exibir os filtros, quando eles ainda não
+  // participam do cálculo automático de largura da tabela.
+  const widths = Array.from(headingRow.cells).map((cell) =>
+    Math.ceil(cell.getBoundingClientRect().width)
+  );
+  if (widths.some((width) => !Number.isFinite(width) || width <= 0)) return;
+
+  let colgroup = table.querySelector(":scope > colgroup");
+  if (!colgroup) {
+    colgroup = document.createElement("colgroup");
+    table.insertBefore(colgroup, table.firstChild);
+  } else {
+    colgroup.replaceChildren();
+  }
+
+  widths.forEach((width) => {
+    const col = document.createElement("col");
+    col.style.width = width + "px";
+    colgroup.appendChild(col);
+  });
+
+  // A largura total e cada coluna ficam congeladas neste primeiro cálculo.
+  // Assim, a linha de filtros não consegue redistribuir nem alargar as colunas.
+  table.style.tableLayout = "fixed";
+  table.style.width = widths.reduce((total, width) => total + width, 0) + "px";
+  table.dataset.columnWidthsLocked = "true";
+}
+
 function renderMaterialsTable(headers, records) {
   const scroll = document.getElementById("materialsTableScroll");
   const table = document.getElementById("materialsTable");
@@ -616,6 +650,11 @@ function renderMaterialsTable(headers, records) {
   if (clearButton) clearButton.hidden = !materialsFilterState.global;
 
   table.replaceChildren();
+  table.style.removeProperty("table-layout");
+  table.style.removeProperty("width");
+  table.style.removeProperty("min-width");
+  delete table.dataset.columnWidthsLocked;
+
   const thead = document.createElement("thead");
   const headingRow = document.createElement("tr");
   materialsCurrentHeaders.forEach((name) => {
@@ -870,6 +909,10 @@ document.addEventListener("click", (event) => {
     const row = document.getElementById("materialsColumnFilterRow");
     const button = document.getElementById("materialsFilterToggle");
     if (row && button) {
+      if (row.hidden) {
+        const table = document.getElementById("materialsTable");
+        lockMaterialsColumnWidths(table);
+      }
       row.hidden = !row.hidden;
       button.setAttribute("aria-expanded", row.hidden ? "false" : "true");
       button.title = row.hidden ? "Exibir filtros" : "Ocultar filtros";
