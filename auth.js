@@ -100,15 +100,25 @@ $("#registerPhone").addEventListener("input", (event) => {
   input.setSelectionRange(next, next);
 });
 
+function renderPasswordToggleIcon(button, passwordVisible) {
+  const icon = passwordVisible
+    ? '<svg class="ill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+    : '<svg class="ill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3 21 21"/><path d="M10.6 5.3A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a16.4 16.4 0 0 1-3.1 4.1"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.4 0 2.7-.3 3.8-.8"/></svg>';
+
+  button.innerHTML = icon;
+  button.setAttribute("aria-label", passwordVisible ? "Ocultar senha" : "Mostrar senha");
+  button.title = passwordVisible ? "Ocultar senha" : "Mostrar senha";
+}
+
 document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+  const input = document.getElementById(button.dataset.togglePassword);
+  if (!input) return;
+
+  renderPasswordToggleIcon(button, input.type === "text");
   button.addEventListener("click", () => {
-    const input = document.getElementById(button.dataset.togglePassword);
-    const visible = input.type === "text";
-    input.type = visible ? "password" : "text";
-    button.setAttribute("aria-label", visible ? "Mostrar senha" : "Ocultar senha");
-    button.innerHTML = visible
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a16.4 16.4 0 0 1-3.1 4.1M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.4 0 2.7-.3 3.8-.8"/></svg>';
+    const passwordVisible = input.type !== "text";
+    input.type = passwordVisible ? "text" : "password";
+    renderPasswordToggleIcon(button, passwordVisible);
   });
 });
 
