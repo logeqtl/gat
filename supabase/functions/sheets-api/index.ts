@@ -720,6 +720,43 @@ Deno.serve(async (request: Request) => {
     if (!sheet) return reply({ message: "Aba não encontrada: " + sheetName }, 404);
     const sheetTitle = quoteSheet(sheetName);
 
+    if (action === "stock_general") {
+      const stockSheetName = "ESTOQUE GERAL";
+      const stockSheet = resolveSheet(sheets, stockSheetName);
+      if (!stockSheet) return reply({ message: "Aba não encontrada: " + stockSheetName }, 404);
+
+      const query = new URLSearchParams({
+        majorDimension: "ROWS",
+        valueRenderOption: "FORMATTED_VALUE"
+      });
+      query.append("ranges", quoteSheet(stockSheetName) + "!A1:Z1");
+      query.append("ranges", quoteSheet(stockSheetName) + "!A2:Z");
+      query.append("ranges", quoteSheet(stockSheetName) + "!AA2");
+      const data = await googleJson(baseUrl + "/values:batchGet?" + query.toString(), googleToken);
+
+      const headerValues = data.valueRanges?.[0]?.values?.[0] || [];
+      const map = makeHeaderMap(headerValues);
+      rejectDuplicateHeaders(map);
+      const sourceRows: unknown[][] = data.valueRanges?.[1]?.values || [];
+      const records = sourceRows
+        .map((values: unknown[], index: number) => valuesToRecord(values, map, index + 2))
+        .filter((record: Record<string, unknown>) =>
+          map.headers.some((header) => comparable(record[header.name]).trim() !== "")
+        );
+
+      return reply({
+        sheet_name: stockSheetName,
+        headers: map.headers.map((header) => header.name),
+        blank_header_columns: map.blankColumns,
+        records,
+        record_count: records.length,
+        updated_at: data.valueRanges?.[2]?.values?.[0]?.[0] ?? "",
+        updated_at_cell: "AA2",
+        source_columns: "A:Z",
+        loading_mode: "single-batch-read"
+      });
+    }
+
     if (action === "read") {
       const startRow = Math.max(2, Math.floor(Number(body.start_row) || 2));
       const pageSize = Math.min(500, Math.max(1, Math.floor(Number(body.page_size) || 100)));
