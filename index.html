@@ -374,13 +374,28 @@
   .admin-dialog-body{overflow:auto;padding:16px 20px 20px}
   .admin-empty{padding:28px 12px;text-align:center;color:var(--ink-3);font-size:12px}
   .admin-empty.error{color:var(--danger)}
+  .admin-tabs{display:flex;gap:6px;margin:0 0 12px;border-bottom:1px solid #e8edf4}
+  .admin-tab{position:relative;border:0;border-radius:8px 8px 0 0;padding:9px 12px;background:transparent;color:#718096;font-size:10px;font-weight:800;letter-spacing:.45px;cursor:pointer}
+  .admin-tab.active{background:#edf4fc;color:#244f7d}
+  .admin-tab-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:20px;background:#dceafe;color:#245b99;font-size:9px}
+  .admin-search{width:100%;height:37px;margin:0 0 8px;padding:0 11px;border:1px solid #d8dee8;border-radius:9px;background:#fff;color:#17243b;font:inherit;font-size:11px;outline:none}
+  .admin-search:focus{border-color:#79a5d8;box-shadow:0 0 0 2px rgba(59,130,196,.10)}
   .pending-user{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid #edf0f5}
   .pending-user-main{display:flex;flex-direction:column;gap:4px;min-width:0}
-  .pending-user-main b{font-size:13px}.pending-user-main span{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}.pending-user-main small{font-size:10px;color:var(--ink-3)}
+  .pending-user-main b{font-size:13px}.pending-user-main>span{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}.pending-user-main small{font-size:10px;color:var(--ink-3)}
+  .admin-user-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .admin-user-status{display:inline-flex;align-items:center;padding:3px 7px;border-radius:20px;font-size:8px;font-weight:850;letter-spacing:.35px}
+  .admin-user-status.pending{background:#fff7e6;color:#a16207}
+  .admin-user-status.approved{background:#e7f8ef;color:#13734d}
+  .admin-user-status.blocked{background:#fff0f0;color:#b42318}
+  .admin-user-status.revoked{background:#f1f5f9;color:#64748b}
+  .admin-user-status.admin{background:#edf4ff;color:#245b99}
   .pending-user-actions{display:flex;gap:7px;flex-shrink:0}
   .pending-user-actions button{border:0;border-radius:8px;padding:8px 10px;font-size:9px;font-weight:800;letter-spacing:.4px;cursor:pointer}
   .pending-user-actions button:disabled{opacity:.5;cursor:wait}
-  .approve-user{background:#dcfce7;color:#166534}.reject-user{background:#fee2e2;color:#991b1b}
+  .approve-user{background:#dcfce7;color:#166534}
+  .reject-user,.block-user{background:#fee2e2;color:#991b1b}
+  .unblock-user{background:#e7f8ef;color:#13734d}
   @media(max-width:560px){
     .auth-screen{padding:14px 10px}.auth-card{padding:23px 19px 20px;border-radius:22px}
     .auth-brand{margin-bottom:25px}.auth-brand-text b{font-size:18px}.auth-brand-text span{font-size:8px;letter-spacing:.8px}
@@ -855,8 +870,19 @@
   <div class="mega-body" id="mBody"></div>
 <div class="admin-modal" id="adminModal" hidden>
   <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
-    <header class="admin-dialog-head"><div><h2 id="adminTitle">APROVAÇÃO DE USUÁRIOS</h2><p>Cadastros aguardando análise do administrador</p></div><button class="admin-dialog-close" type="button" id="closeAdminModal" aria-label="Fechar">×</button></header>
-    <div class="admin-dialog-body"><div id="adminMessage" class="auth-message" role="status" aria-live="polite" hidden></div><div id="adminList"></div></div>
+    <header class="admin-dialog-head">
+      <div><h2 id="adminTitle">GERENCIAMENTO DE USUÁRIOS</h2><p>Solicitações de cadastro e controle de acesso</p></div>
+      <button class="admin-dialog-close" type="button" id="closeAdminModal" aria-label="Fechar">×</button>
+    </header>
+    <div class="admin-dialog-body">
+      <div id="adminMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
+      <div class="admin-tabs" role="tablist" aria-label="Categorias de usuários">
+        <button class="admin-tab active" id="adminTabRequests" type="button" role="tab" aria-selected="true">SOLICITAÇÕES <span class="admin-tab-count" id="adminPendingCount">0</span></button>
+        <button class="admin-tab" id="adminTabUsers" type="button" role="tab" aria-selected="false">USUÁRIOS</button>
+      </div>
+      <input class="admin-search" id="adminSearchInput" type="search" placeholder="Buscar por usuário, e-mail ou telefone..." autocomplete="off" aria-label="Buscar usuários">
+      <div id="adminList"></div>
+    </div>
   </section>
 </div>
 
@@ -1047,6 +1073,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-06"></script>
+<script type="module" src="./auth.js?v=20261212-07"></script>
 </body>
 </html>
