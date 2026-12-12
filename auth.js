@@ -14,8 +14,16 @@ const authScreen = $("#authScreen");
 const appRoot = $("#appRoot");
 const loginPanel = $("#loginPanel");
 const registerPanel = $("#registerPanel");
+const recoveryPanel = $("#recoveryPanel");
 const authMessage = $("#authMessage");
 const registerMessage = $("#registerMessage");
+const recoveryMessage = $("#recoveryMessage");
+const recoveryForm = $("#recoveryForm");
+const recoverySaveButton = $("#saveRecoveryPasswordButton");
+const userMenuToggle = $("#userMenuToggle");
+const userMenu = $("#userMenu");
+const topbarUser = $("#topbarUser");
+let passwordRecoveryMode = false;
 const loginButton = $("#loginButton");
 const registerButton = $("#registerButton");
 const adminAccessButton = $("#adminAccessButton");
@@ -39,17 +47,32 @@ function setMessage(target, message, type) {
 }
 
 function showLogin(message, type) {
+  passwordRecoveryMode = false;
   loginPanel.hidden = false;
   registerPanel.hidden = true;
+  recoveryPanel.hidden = true;
   setMessage(authMessage, message || "", type || "info");
   setMessage(registerMessage, "", "info");
+  setMessage(recoveryMessage, "", "info");
 }
 
 function showRegister() {
+  passwordRecoveryMode = false;
   loginPanel.hidden = true;
   registerPanel.hidden = false;
+  recoveryPanel.hidden = true;
   setMessage(authMessage, "", "info");
   setMessage(registerMessage, "", "info");
+  setMessage(recoveryMessage, "", "info");
+}
+
+function showRecovery(message, type) {
+  loginPanel.hidden = true;
+  registerPanel.hidden = true;
+  recoveryPanel.hidden = false;
+  setMessage(authMessage, "", "info");
+  setMessage(registerMessage, "", "info");
+  setMessage(recoveryMessage, message || "", type || "info");
 }
 
 function setBusy(button, busy, busyText, normalText) {
@@ -105,18 +128,16 @@ function showApplication(profile) {
 
   const avatar = $(".avatar");
   if (avatar) {
-    const initials = (profile.username || profile.email || "US")
-      .split(/[ ._@-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join("");
-    avatar.textContent = initials || "US";
-    avatar.title = profile.username || profile.email;
+    const displayName = String(profile.username || profile.email || "U").trim();
+    avatar.textContent = displayName.charAt(0).toUpperCase() || "U";
+    avatar.title = profile.username || profile.email || "Usuário";
   }
 
-  adminAccessButton.hidden = !(profile.role === "admin" && profile.approval_status === "approved");
-  sheetsTestButton.hidden = !(profile.role === "admin" && profile.approval_status === "approved");
+  const isApprovedAdmin = profile.role === "admin" && profile.approval_status === "approved";
+  adminAccessButton.hidden = !isApprovedAdmin;
+  sheetsTestButton.hidden = !isApprovedAdmin;
+  userMenu.hidden = true;
+  userMenuToggle.setAttribute("aria-expanded", "false");
 }
 
 async function getOwnProfile(userId) {
@@ -135,6 +156,15 @@ async function checkSession() {
     showLogin("Não foi possível verificar sua sessão. Entre novamente.", "error");
     return;
   }
+  if (passwordRecoveryMode) {
+    if (!session || !session.user) {
+      showRecovery("O link de recuperação não é mais válido. Solicite um novo link pela tela de acesso.", "error");
+      return;
+    }
+    showRecovery("Defina sua nova senha abaixo.", "info");
+    return;
+  }
+
   if (!session || !session.user) {
     showLogin("", "info");
     return;
@@ -270,19 +300,67 @@ $("#registerForm").addEventListener("submit", async (event) => {
 });
 
 $("#forgotPasswordButton").addEventListener("click", async () => {
-  const email = $("#loginIdentifier").value.trim();
-  if (!email || !email.includes("@")) {
-    setMessage(authMessage, "Para recuperar a senha, informe seu e-mail no campo de acesso.", "warning");
+  const email = $("#loginIdentifier").value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setMessage(authMessage, "Informe seu e-mail cadastrado no campo USUÁRIO / E-MAIL para receber o link de recuperação.", "warning");
     return;
   }
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname
-  });
-  setMessage(
-    authMessage,
-    error ? error.message : "Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.",
-    error ? "error" : "success"
-  );
+
+  const button = $("#forgotPasswordButton");
+  button.disabled = true;
+  setMessage(authMessage, "Enviando o link de recuperação...", "info");
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) throw error;
+    setMessage(authMessage, "Se este e-mail estiver cadastrado, você receberá um link para criar uma nova senha. Verifique também a caixa de spam.", "success");
+  } catch (error) {
+    setMessage(authMessage, error.message || "Não foi possível enviar o link de recuperação.", "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+recoveryForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = $("#recoveryPassword").value;
+  const confirmation = $("#recoveryPasswordConfirm").value;
+
+  if (password.length < 8) {
+    setMessage(recoveryMessage, "A nova senha deve ter pelo menos 8 caracteres.", "error");
+    return;
+  }
+  if (password !== confirmation) {
+    setMessage(recoveryMessage, "As senhas não coincidem. Confira os dois campos.", "error");
+    return;
+  }
+
+  setBusy(recoverySaveButton, true, "SALVANDO...", "SALVAR NOVA SENHA");
+  setMessage(recoveryMessage, "Atualizando sua senha...", "info");
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Sua sessão de recuperação expirou. Solicite um novo link.");
+
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+
+    recoveryForm.reset();
+    await supabase.auth.signOut();
+    document.body.classList.remove("authenticated");
+    appRoot.hidden = true;
+    authScreen.hidden = false;
+    showLogin("Senha atualizada com sucesso. Entre usando sua nova senha.", "success");
+  } catch (error) {
+    setMessage(recoveryMessage, error.message || "Não foi possível atualizar sua senha.", "error");
+  } finally {
+    setBusy(recoverySaveButton, false, "SALVANDO...", "SALVAR NOVA SENHA");
+  }
+});
+
+$("#backFromRecoveryButton").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  showLogin("", "info");
 });
 
 $("#logoutButton").addEventListener("click", async () => {
@@ -293,7 +371,31 @@ $("#logoutButton").addEventListener("click", async () => {
   showLogin("Sessão encerrada.", "success");
 });
 
+userMenuToggle.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const hasAdminActions = !adminAccessButton.hidden || !sheetsTestButton.hidden;
+  if (!hasAdminActions) return;
+  userMenu.hidden = !userMenu.hidden;
+  userMenuToggle.setAttribute("aria-expanded", userMenu.hidden ? "false" : "true");
+});
+
+document.addEventListener("click", (event) => {
+  if (topbarUser && !topbarUser.contains(event.target)) {
+    userMenu.hidden = true;
+    userMenuToggle.setAttribute("aria-expanded", "false");
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    userMenu.hidden = true;
+    userMenuToggle.setAttribute("aria-expanded", "false");
+  }
+});
+
 adminAccessButton.addEventListener("click", async () => {
+  userMenu.hidden = true;
+  userMenuToggle.setAttribute("aria-expanded", "false");
   adminModal.hidden = false;
   adminMessage.hidden = true;
   await loadPendingUsers();
@@ -324,7 +426,11 @@ function closeSheetsTestModal() {
   sheetsTestModal.hidden = true;
 }
 
-sheetsTestButton.addEventListener("click", openSheetsTestModal);
+sheetsTestButton.addEventListener("click", () => {
+  userMenu.hidden = true;
+  userMenuToggle.setAttribute("aria-expanded", "false");
+  openSheetsTestModal();
+});
 $("#closeSheetsTestModal").addEventListener("click", closeSheetsTestModal);
 sheetsTestModal.addEventListener("click", (event) => {
   if (event.target === sheetsTestModal) closeSheetsTestModal();
@@ -1033,6 +1139,13 @@ adminList.addEventListener("click", async (event) => {
     );
   }
   await loadPendingUsers();
+});
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    passwordRecoveryMode = true;
+    showRecovery("Defina sua nova senha abaixo.", "info");
+  }
 });
 
 checkSession();
