@@ -429,6 +429,138 @@ adminModal.addEventListener("click", (event) => {
   if (event.target === adminModal) adminModal.hidden = true;
 });
 
+
+let stockLoadSequence = 0;
+const STOCK_CACHE_TTL = 120000;
+const STOCK_FILTER_KEY = "gat.stock.general.filters.v1";
+let stockDataCache = null;
+let stockCacheAt = 0;
+let stockCurrentHeaders = [];
+let stockCurrentRecords = [];
+let stockFilterState = readStockFilterState();
+let stockPrefetchPromise = null;
+
+function readStockFilterState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STOCK_FILTER_KEY) || "{}");
+    return { global: String(saved.global || ""), columns: saved.columns && typeof saved.columns === "object" ? saved.columns : {} };
+  } catch { return { global: "", columns: {} }; }
+}
+function saveStockFilterState() {
+  try { localStorage.setItem(STOCK_FILTER_KEY, JSON.stringify(stockFilterState)); } catch {}
+}
+function applyStockFilters() {
+  const table=document.getElementById("stockTable"), count=document.getElementById("stockCount");
+  const search=document.getElementById("stockGlobalSearchInput"), clear=document.getElementById("stockGlobalSearchClear");
+  if(!table) return;
+  const globalQuery=normalizeMaterialsSearch(search?.value || stockFilterState.global);
+  const columnQueries={};
+  stockCurrentHeaders.forEach(h=>columnQueries[normalizeMaterialsSearch(h)]=normalizeMaterialsSearch(stockFilterState.columns[normalizeMaterialsSearch(h)]||""));
+  const filtered=stockCurrentRecords.filter(record=>{
+    if(globalQuery && !stockCurrentHeaders.map(h=>normalizeMaterialsSearch(record[h])).join(" ").includes(globalQuery)) return false;
+    return stockCurrentHeaders.every(h=>{const q=columnQueries[normalizeMaterialsSearch(h)];return !q||normalizeMaterialsSearch(record[h]).includes(q)});
+  });
+  const tbody=table.tBodies[0]; if(!tbody) return;
+  const frag=document.createDocumentFragment();
+  if(!filtered.length){
+    const tr=document.createElement("tr"),td=document.createElement("td");
+    td.colSpan=Math.max(stockCurrentHeaders.length,1);
+    td.textContent=stockCurrentRecords.length?"Nenhum registro corresponde aos filtros aplicados.":"Nenhum registro encontrado.";
+    tr.appendChild(td);frag.appendChild(tr);
+  } else filtered.forEach(record=>{
+    const tr=document.createElement("tr");
+    stockCurrentHeaders.forEach(header=>{
+      const td=document.createElement("td");td.textContent=formatMaterialsCell(header,record[header]);
+      if(td.textContent)td.title=td.textContent;tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  });
+  tbody.replaceChildren(frag);
+  if(count){
+    const hasFilters=Boolean(globalQuery)||Object.values(columnQueries).some(Boolean);
+    count.textContent=hasFilters?filtered.length.toLocaleString("pt-BR")+" DE "+stockCurrentRecords.length.toLocaleString("pt-BR")+" REGISTROS":stockCurrentRecords.length.toLocaleString("pt-BR")+" REGISTROS";
+  }
+  if(clear)clear.hidden=!globalQuery;
+  table.querySelectorAll(".materials-column-filter-wrap").forEach(w=>{
+    const input=w.querySelector(".stock-column-filter"),button=w.querySelector(".materials-column-filter-clear");
+    if(button)button.hidden=!input?.value;
+  });
+}
+function renderStockTable(headers,records){
+  const scroll=document.getElementById("stockTableScroll"),table=document.getElementById("stockTable");
+  if(!scroll||!table)return;
+  stockCurrentHeaders=headers.slice();stockCurrentRecords=records.slice();stockFilterState=readStockFilterState();
+  table.replaceChildren();table.style.removeProperty("table-layout");table.style.removeProperty("width");delete table.dataset.columnWidthsLocked;
+  const thead=document.createElement("thead"),headerRow=document.createElement("tr");
+  headers.forEach(name=>{const th=document.createElement("th");th.textContent=name;th.title=name;headerRow.appendChild(th)});
+  thead.appendChild(headerRow);
+  const filters=document.createElement("tr");filters.className="filter-row";filters.hidden=true;
+  headers.forEach(name=>{
+    const th=document.createElement("th"),input=document.createElement("input"),wrap=document.createElement("div"),clear=document.createElement("button");
+    input.type="text";input.className="materials-column-filter stock-column-filter";input.autocomplete="off";input.placeholder="Filtrar";
+    input.setAttribute("aria-label","Filtrar coluna "+name);input.dataset.headerKey=normalizeMaterialsSearch(name);input.value=stockFilterState.columns[input.dataset.headerKey]||"";
+    wrap.className="materials-column-filter-wrap";clear.type="button";clear.className="materials-column-filter-clear";clear.textContent="×";clear.title="Limpar filtro";clear.hidden=!input.value;
+    wrap.append(input,clear);th.appendChild(wrap);filters.appendChild(th);
+  });
+  thead.appendChild(filters);table.appendChild(thead);table.appendChild(document.createElement("tbody"));
+  scroll.hidden=false;applyStockFilters();
+}
+async function requestStockGeneral(){
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session?.access_token)throw new Error("Sua sessão expirou. Entre novamente.");
+  const response=await fetch(SUPABASE_URL+"/functions/v1/sheets-api",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+session.access_token},
+    body:JSON.stringify({action:"stock_general"})
+  });
+  let result={};try{result=await response.json()}catch{}
+  if(!response.ok)throw new Error(result.message||"Não foi possível carregar ESTOQUE GERAL.");
+  return {headers:Array.isArray(result.headers)?result.headers:[],records:Array.isArray(result.records)?result.records:[],updatedAt:result.updated_at||""};
+}
+async function prefetchStockGeneral(force=false){
+  if(!force&&stockDataCache&&Date.now()-stockCacheAt<STOCK_CACHE_TTL)return stockDataCache;
+  if(!force&&stockPrefetchPromise)return stockPrefetchPromise;
+  stockPrefetchPromise=requestStockGeneral().then(data=>{stockDataCache=data;stockCacheAt=Date.now();return data})
+    .finally(()=>{stockPrefetchPromise=null});
+  return stockPrefetchPromise;
+}
+async function loadStockGeneral(force=false){
+  const sequence=++stockLoadSequence,status=document.getElementById("stockStatus"),scroll=document.getElementById("stockTableScroll");
+  const updated=document.getElementById("stockUpdatedAt"),refresh=document.getElementById("stockRefresh");
+  if(!status||!scroll)return;
+  if(!force&&stockDataCache&&Date.now()-stockCacheAt<STOCK_CACHE_TTL){
+    renderStockTable(stockDataCache.headers,stockDataCache.records);
+    if(updated)updated.textContent=stockDataCache.updatedAt?"SALDO ATUALIZADO EM: "+stockDataCache.updatedAt:"DATA DE ATUALIZAÇÃO NÃO INFORMADA";
+    status.hidden=true;return;
+  }
+  status.className="materials-status";status.textContent="CARREGANDO ESTOQUE GERAL...";status.hidden=false;scroll.hidden=true;
+  if(refresh)refresh.disabled=true;
+  try{
+    const data=await prefetchStockGeneral(force);if(sequence!==stockLoadSequence)return;
+    renderStockTable(data.headers,data.records);
+    if(updated)updated.textContent=data.updatedAt?"SALDO ATUALIZADO EM: "+data.updatedAt:"DATA DE ATUALIZAÇÃO NÃO INFORMADA";
+    status.hidden=true;
+  }catch(error){
+    if(sequence!==stockLoadSequence)return;
+    status.className="materials-status error";status.textContent=error.message||"Falha ao consultar ESTOQUE GERAL.";status.hidden=false;
+  }finally{if(sequence===stockLoadSequence&&refresh)refresh.disabled=false}
+}
+document.addEventListener("gat:load-stock-general",()=>loadStockGeneral(false));
+document.addEventListener("gat:prefetch-stock-general",()=>{prefetchStockGeneral(false).catch(()=>{})});
+document.addEventListener("input",event=>{
+  const target=event.target;
+  if(target.id==="stockGlobalSearchInput"){stockFilterState.global=target.value;saveStockFilterState();applyStockFilters();return}
+  if(target.classList?.contains("stock-column-filter")){stockFilterState.columns[target.dataset.headerKey]=target.value;saveStockFilterState();applyStockFilters()}
+});
+document.addEventListener("click",event=>{
+  const clear=event.target.closest(".stock-column-filter-clear");
+  if(clear){const input=clear.parentElement?.querySelector(".stock-column-filter");if(input){input.value="";stockFilterState.columns[input.dataset.headerKey]="";saveStockFilterState();applyStockFilters()}return}
+  const toggle=event.target.closest("#stockFilterToggle");
+  if(toggle){const row=document.querySelector("#stockTable thead .filter-row");if(row){row.hidden=!row.hidden;toggle.setAttribute("aria-expanded",row.hidden?"false":"true")}return}
+  if(event.target.closest("#stockRefresh")){loadStockGeneral(true);return}
+  if(event.target.closest("#stockGlobalSearchClear")){const input=document.getElementById("stockGlobalSearchInput");if(input)input.value="";stockFilterState.global="";saveStockFilterState();applyStockFilters()}
+});
+
 let materialsLoadSequence = 0;
 
 
