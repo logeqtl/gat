@@ -42,18 +42,38 @@
   .brand-text{display:flex;flex-direction:column;line-height:1.1}
   .brand-text b{font-size:14px;letter-spacing:.2px}
   .brand-text span{font-size:10px;color:var(--ink-3);letter-spacing:1.5px;text-transform:uppercase}
-  .topbar-right{display:flex;align-items:center;gap:14px}
+  .topbar-right{display:flex;align-items:center;gap:12px}
   .status-pill{
     display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
     background:rgba(16,185,129,.1);color:#047857;font-size:11px;font-weight:600;
   }
   .status-pill .dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+  .topbar-user{position:relative;display:flex;align-items:center}
   .avatar{
-    width:34px;height:34px;border-radius:50%;
+    width:34px;height:34px;padding:0;border:2px solid #fff;border-radius:50%;
     background:linear-gradient(135deg,#6366f1,#8b5cf6);
-    display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;
-    border:2px solid #fff;box-shadow:var(--shadow-sm);
+    display:grid;place-items:center;color:#fff;font-family:inherit;font-weight:700;font-size:13px;
+    box-shadow:var(--shadow-sm);cursor:pointer;transition:transform .16s ease,box-shadow .16s ease;
   }
+  .avatar:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.15)}
+  .avatar:focus-visible,.logout-icon-button:focus-visible{outline:2px solid #4385d6;outline-offset:3px}
+  .user-menu{
+    position:absolute;right:0;top:calc(100% + 10px);z-index:110;min-width:178px;
+    display:flex;flex-direction:column;gap:6px;padding:8px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow-md);
+  }
+  .user-menu[hidden]{display:none!important}
+  .user-menu .admin-access-button{
+    width:100%;height:36px;padding:0 11px;border-radius:8px;border:1px solid #d8e5f4;
+    background:#f7faff;color:#244f7d;text-align:left;font-size:10px;font-weight:750;letter-spacing:.35px;cursor:pointer;
+  }
+  .user-menu .admin-access-button:hover{background:#eaf3ff}
+  .logout-icon-button{
+    width:40px;height:40px;padding:1px;border:0;border-radius:11px;background:transparent;
+    color:#17213f;display:grid;place-items:center;cursor:pointer;transition:background .16s ease,transform .16s ease;
+  }
+  .logout-icon-button svg{width:38px;height:38px;display:block;overflow:visible}
+  .logout-icon-button:hover{background:#edf5ff;transform:translateY(-1px)}
 
   /* ===== Menu dock (recolhido) + alça ===== */
   .dock{
@@ -344,12 +364,12 @@
   .auth-message.success{background:#ecfdf5;color:#08734c;border-color:#bbf7d0}
   .auth-message.warning{background:#fffbeb;color:#9a5b0b;border-color:#fde68a}
   .auth-message.error{background:#fef2f2;color:#b42318;border-color:#fecaca}
+  .auth-recovery-form{margin-top:2px}
+  .auth-recovery-form .auth-field{margin-bottom:15px}
   .auth-register-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
   .auth-register-grid .auth-field{min-width:0}
   .auth-note{font-size:10px;color:#8c97a7;margin-top:-8px;margin-bottom:14px;line-height:1.45}
-  .admin-access-button,.logout-button{height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:10px;font-weight:750;letter-spacing:.45px;cursor:pointer}
-  .admin-access-button{border-color:#bfd7f4;background:#eff6ff;color:#1d4f91}
-  .admin-access-button:hover,.logout-button:hover{background:#f1f5f9}
+  .admin-access-button{font-family:inherit}
   .admin-modal{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.42);backdrop-filter:blur(5px)}
   .admin-dialog{width:min(680px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden}
   .admin-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
@@ -371,8 +391,9 @@
     .auth-brand{margin-bottom:25px}.auth-brand-text b{font-size:18px}.auth-brand-text span{font-size:8px;letter-spacing:.8px}
     .auth-register-grid{grid-template-columns:1fr}.pending-user{align-items:flex-start;flex-direction:column}
     .pending-user-actions{width:100%}.pending-user-actions button{flex:1}
-    .topbar{padding:0 12px}.topbar-right{gap:7px}
-    .admin-access-button,.logout-button{padding:0 8px;font-size:9px}
+    .topbar{padding:0 12px}.topbar-right{gap:8px}
+    .status-pill{padding:5px 8px;font-size:9px}
+    .logout-icon-button{width:36px;height:36px}.logout-icon-button svg{width:35px;height:35px}
   }
 
 
@@ -576,6 +597,29 @@
         <div class="auth-footer"><button class="auth-link" type="button" id="backToLoginButton">VOLTAR PARA ENTRAR</button></div>
       </form>
     </div>
+    <div id="recoveryPanel" hidden>
+      <h1 class="auth-title">REDEFINIR SENHA</h1>
+      <p class="auth-subtitle">Crie uma nova senha para acessar o GAT. Use pelo menos 8 caracteres.</p>
+      <div id="recoveryMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
+      <form id="recoveryForm" class="auth-recovery-form" novalidate>
+        <div class="auth-field">
+          <label for="recoveryPassword">NOVA SENHA</label>
+          <div class="auth-input-wrap">
+            <input class="auth-input has-toggle" id="recoveryPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="MÍNIMO 8 CARACTERES" required>
+            <button class="auth-toggle" type="button" data-toggle-password="recoveryPassword" aria-label="Mostrar senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="recoveryPasswordConfirm">CONFIRMAR NOVA SENHA</label>
+          <div class="auth-input-wrap">
+            <input class="auth-input has-toggle" id="recoveryPasswordConfirm" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" placeholder="DIGITE A SENHA NOVAMENTE" required>
+            <button class="auth-toggle" type="button" data-toggle-password="recoveryPasswordConfirm" aria-label="Mostrar senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <button class="auth-primary" id="saveRecoveryPasswordButton" type="submit">SALVAR NOVA SENHA</button>
+        <div class="auth-footer"><button class="auth-link" type="button" id="backFromRecoveryButton">VOLTAR PARA ENTRAR</button></div>
+      </form>
+    </div>
   </div>
 </section>
 <div id="appRoot" hidden>
@@ -588,10 +632,20 @@
   </div>
   <div class="topbar-right">
     <div class="status-pill"><span class="dot"></span>Motor SAP Online</div>
-    <button class="admin-access-button" id="adminAccessButton" type="button" hidden>ACESSOS</button>
-    <button class="admin-access-button sheets-test-button" id="sheetsTestButton" type="button" hidden>TESTAR PLANILHA</button>
-    <button class="logout-button" id="logoutButton" type="button">SAIR</button>
-    <div class="avatar">US</div>
+    <div class="topbar-user" id="topbarUser">
+      <button class="avatar" id="userMenuToggle" type="button" aria-label="Opções do usuário" aria-expanded="false" title="Opções do usuário">U</button>
+      <div class="user-menu" id="userMenu" hidden>
+        <button class="admin-access-button" id="adminAccessButton" type="button" hidden>ACESSOS</button>
+        <button class="admin-access-button sheets-test-button" id="sheetsTestButton" type="button" hidden>TESTAR PLANILHA</button>
+      </div>
+    </div>
+    <button class="logout-icon-button" id="logoutButton" type="button" title="Sair" aria-label="Sair">
+      <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+        <path d="M31 7h19a7 7 0 0 1 7 7v36a7 7 0 0 1-7 7H31" fill="#2298ed" stroke="#17213f" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M31 15 12 8a7 7 0 0 0-9 7v34a7 7 0 0 0 6 7l22 7V15Z" fill="#64b5f6" stroke="#17213f" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M42 31h-8" fill="none" stroke="#17213f" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>
+    </button>
   </div>
 </header>
 
@@ -1000,6 +1054,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-02"></script>
+<script type="module" src="./auth.js?v=20261212-03"></script>
 </body>
 </html>
