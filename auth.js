@@ -808,10 +808,13 @@ function showMaterialsHoverTooltip(cell) {
       const group = document.createElement("section");
       group.className = "materials-hover-partner";
 
-      const name = document.createElement("div");
-      name.className = "materials-hover-partner-name";
-      name.textContent = partner.name || "SEM DESCRIÇÃO";
-      group.appendChild(name);
+      const partnerName = String(partner.name || "").trim();
+      if (partnerName) {
+        const name = document.createElement("div");
+        name.className = "materials-hover-partner-name";
+        name.textContent = partnerName;
+        group.appendChild(name);
+      }
 
       (partner.locations || []).forEach((location) => {
         addMaterialsTooltipLine(
