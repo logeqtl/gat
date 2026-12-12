@@ -487,6 +487,29 @@
   .materials-table-scroll{height:calc(100vh - 190px)}
   @media(max-width:760px){.materials-table-scroll{height:62vh;min-height:220px;max-height:62vh}}
 
+  /* ESTOQUE GERAL: a janela não rola; somente a área da tabela possui rolagem vertical e horizontal */
+  .mega.is-stock .mega-body{
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    min-height:0;
+    overflow:hidden!important;
+  }
+  .mega.is-stock .stock-panel{
+    flex:1 1 0;
+    min-height:0!important;
+    height:100%;
+    overflow:hidden;
+  }
+  .mega.is-stock .stock-panel .materials-table-scroll{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:auto!important;
+    overscroll-behavior:contain;
+  }
+
   /* ESTOQUE GERAL: container limitado à largura disponível, tabela mantém a largura real das colunas */
   .stock-panel{display:flex;flex-direction:column;width:100%;min-width:0;max-width:100%;overflow:hidden}
   .stock-panel .materials-table-scroll{
@@ -1139,6 +1162,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-16-stock-horizontal-scroll"></script>
+<script type="module" src="./auth.js?v=20261212-17-stock-inner-scroll"></script>
 </body>
 </html>
