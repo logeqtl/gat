@@ -487,6 +487,25 @@
   .materials-table-scroll{height:calc(100vh - 190px)}
   @media(max-width:760px){.materials-table-scroll{height:62vh;min-height:220px;max-height:62vh}}
 
+  /* ESTOQUE GERAL: rolagem horizontal própria para todas as colunas */
+  .stock-panel .materials-table-scroll{
+    display:block;
+    width:100%;
+    max-width:100%;
+    overflow-x:scroll;
+    overflow-y:auto;
+    scrollbar-width:auto;
+    scrollbar-color:#91a4bd #e9eef5;
+  }
+  .stock-panel .materials-table{
+    width:max-content;
+    min-width:100%;
+  }
+  .stock-panel .materials-table-scroll::-webkit-scrollbar{height:13px;width:11px}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar-track{background:#e9eef5;border-radius:8px}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar-thumb{background:#91a4bd;border:3px solid #e9eef5;border-radius:8px}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar-thumb:hover{background:#647c9b}
+
   /* Busca geral e filtros persistentes de MATERIAIS */
   .mega.is-materials .mega-head{align-items:center;gap:18px}
   .mega.is-materials .mega-heading,.mega.is-stock .mega-heading{flex:0 0 auto;min-width:190px}
@@ -1109,6 +1128,6 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
 <div id="materialsPanelCache" hidden aria-hidden="true"></div>
-<script type="module" src="./auth.js?v=20261212-15-stock-after-first-paint"></script>
+<script type="module" src="./auth.js?v=20261212-16-stock-horizontal-scroll"></script>
 </body>
 </html>
