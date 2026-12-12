@@ -239,6 +239,108 @@ Deno.serve(async (request: Request) => {
   }
 
   try {
+
+    // Sincronização técnica do estoque, autenticada por segredo próprio.
+    const body = await request.json();
+    const action = String(body.action || "");
+
+    if (action === "sync_stock") {
+      const configuredToken = Deno.env.get("GAT_SHEETS_SYNC_TOKEN") || "";
+      const suppliedToken = request.headers.get("x-gat-sync-token") || "";
+      if (!configuredToken || suppliedToken.length < 32 || suppliedToken !== configuredToken) {
+        return reply({ message: "Token técnico ausente ou inválido." }, 401);
+      }
+
+      const sheetName = String(body.sheet_name || "").trim();
+      if (sheetName !== "ESTOQUE GERAL") {
+        return reply({ message: "A sincronização está limitada à aba ESTOQUE GERAL." }, 400);
+      }
+
+      const values = body.values;
+      if (!Array.isArray(values) || values.length < 1 || values.length > 50000) {
+        return reply({ message: "Informe entre 1 e 50000 linhas de dados, sem cabeçalho." }, 400);
+      }
+      if (Number(body.row_count) !== values.length) {
+        return reply({ message: "row_count não corresponde à quantidade de linhas recebidas." }, 400);
+      }
+
+      const normalizedRows: unknown[][] = [];
+      for (const row of values) {
+        if (!Array.isArray(row) || row.length > 26) {
+          return reply({ message: "Cada linha deve conter no máximo 26 colunas (A:Z)." }, 400);
+        }
+        const normalized = Array(26).fill("");
+        for (let index = 0; index < row.length; index++) {
+          const value = row[index];
+          if (value !== null && !["string", "number", "boolean"].includes(typeof value)) {
+            return reply({ message: "Há um valor inválido no arquivo. Use texto, número ou booleano." }, 400);
+          }
+          normalized[index] = value ?? "";
+        }
+        normalizedRows.push(normalized);
+      }
+
+      const rawServiceAccount = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
+      if (!rawServiceAccount) throw new Error("Secret GOOGLE_SERVICE_ACCOUNT_JSON não encontrado.");
+      const serviceAccount = JSON.parse(rawServiceAccount);
+      if (!serviceAccount.client_email || !serviceAccount.private_key) {
+        throw new Error("O JSON da conta técnica não contém client_email/private_key.");
+      }
+
+      const googleToken = await googleAccessToken(serviceAccount);
+      const baseUrl = "https://sheets.googleapis.com/v4/spreadsheets/" + SPREADSHEET_ID;
+      const { sheets } = await getSheetMetadata(baseUrl, googleToken);
+      const target = resolveSheet(sheets, sheetName);
+      if (!target) return reply({ message: "Aba não encontrada: " + sheetName }, 404);
+
+      const title = quoteSheet(sheetName);
+      const clearUrl = baseUrl + "/values/" + encodeURIComponent(title + "!A2:Z") + ":clear";
+      await googleJson(clearUrl, googleToken, {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+
+      const endRow = normalizedRows.length + 1;
+      const writeRange = title + "!A2:Z" + endRow;
+      const timestampRange = title + "!AA2";
+      const updatedAt = new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+      }).format(new Date());
+
+      // Grava os dados A:Z e o carimbo de atualização AA2 em uma única operação.
+      const written = await googleJson(baseUrl + "/values:batchUpdate?valueInputOption=RAW", googleToken, {
+        method: "POST",
+        body: JSON.stringify({
+          data: [
+            { range: writeRange, majorDimension: "ROWS", values: normalizedRows },
+            { range: timestampRange, majorDimension: "ROWS", values: [[updatedAt]] }
+          ]
+        })
+      });
+
+      return reply({
+        success: true,
+        updated: true,
+        sheet_name: sheetName,
+        cleared_range: title + "!A2:Z",
+        updated_range: written.responses?.[0]?.updatedRange || writeRange,
+        updated_timestamp_range: timestampRange,
+        updated_at: updatedAt,
+        updated_rows: normalizedRows.length,
+        updated_columns: 26,
+        header_preserved: true,
+        source: "TEMP.xlsx",
+        message: "Conteúdo antigo removido a partir de A2, novos dados gravados e AA2 atualizado com data e horário."
+      });
+    }
+
     const authorization = request.headers.get("Authorization") || "";
     const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     if (!accessToken) return reply({ message: "Sessão obrigatória." }, 401);
@@ -273,8 +375,6 @@ Deno.serve(async (request: Request) => {
       return reply({ message: "Acesso bloqueado pelo administrador do GAT." }, 403);
     }
 
-    const body = await request.json();
-    const action = String(body.action || "");
     const rawServiceAccount = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
     if (!rawServiceAccount) throw new Error("Secret GOOGLE_SERVICE_ACCOUNT_JSON não encontrado.");
     const serviceAccount = JSON.parse(rawServiceAccount);
@@ -284,6 +384,42 @@ Deno.serve(async (request: Request) => {
 
     const googleToken = await googleAccessToken(serviceAccount);
     const baseUrl = "https://sheets.googleapis.com/v4/spreadsheets/" + SPREADSHEET_ID;
+
+    if (action === "stock_general") {
+      const stockSheetName = "ESTOQUE GERAL";
+      const query = new URLSearchParams({
+        majorDimension: "ROWS",
+        valueRenderOption: "FORMATTED_VALUE"
+      });
+      query.append("ranges", quoteSheet(stockSheetName) + "!A1:Z1");
+      query.append("ranges", quoteSheet(stockSheetName) + "!A2:Z");
+      query.append("ranges", quoteSheet(stockSheetName) + "!AA2");
+
+      // Uma única chamada batchGet traz cabeçalhos, linhas e data de atualização.
+      const data = await googleJson(baseUrl + "/values:batchGet?" + query.toString(), googleToken);
+      const headerValues = data.valueRanges?.[0]?.values?.[0] || [];
+      const map = makeHeaderMap(headerValues);
+      rejectDuplicateHeaders(map);
+      const sourceRows: unknown[][] = data.valueRanges?.[1]?.values || [];
+      const records = sourceRows
+        .map((values: unknown[], index: number) => valuesToRecord(values, map, index + 2))
+        .filter((record: Record<string, unknown>) =>
+          map.headers.some((header) => comparable(record[header.name]).trim() !== "")
+        );
+
+      return reply({
+        sheet_name: stockSheetName,
+        headers: map.headers.map((header) => header.name),
+        blank_header_columns: map.blankColumns,
+        records,
+        record_count: records.length,
+        updated_at: data.valueRanges?.[2]?.values?.[0]?.[0] ?? "",
+        updated_at_cell: "AA2",
+        source_columns: "A:Z",
+        loading_mode: "single-batch-read"
+      });
+    }
+
     const { metadata, sheets } = await getSheetMetadata(baseUrl, googleToken);
 
     if (action === "inspect") {
@@ -719,43 +855,6 @@ Deno.serve(async (request: Request) => {
     const sheet = resolveSheet(sheets, sheetName);
     if (!sheet) return reply({ message: "Aba não encontrada: " + sheetName }, 404);
     const sheetTitle = quoteSheet(sheetName);
-
-    if (action === "stock_general") {
-      const stockSheetName = "ESTOQUE GERAL";
-      const stockSheet = resolveSheet(sheets, stockSheetName);
-      if (!stockSheet) return reply({ message: "Aba não encontrada: " + stockSheetName }, 404);
-
-      const query = new URLSearchParams({
-        majorDimension: "ROWS",
-        valueRenderOption: "FORMATTED_VALUE"
-      });
-      query.append("ranges", quoteSheet(stockSheetName) + "!A1:Z1");
-      query.append("ranges", quoteSheet(stockSheetName) + "!A2:Z");
-      query.append("ranges", quoteSheet(stockSheetName) + "!AA2");
-      const data = await googleJson(baseUrl + "/values:batchGet?" + query.toString(), googleToken);
-
-      const headerValues = data.valueRanges?.[0]?.values?.[0] || [];
-      const map = makeHeaderMap(headerValues);
-      rejectDuplicateHeaders(map);
-      const sourceRows: unknown[][] = data.valueRanges?.[1]?.values || [];
-      const records = sourceRows
-        .map((values: unknown[], index: number) => valuesToRecord(values, map, index + 2))
-        .filter((record: Record<string, unknown>) =>
-          map.headers.some((header) => comparable(record[header.name]).trim() !== "")
-        );
-
-      return reply({
-        sheet_name: stockSheetName,
-        headers: map.headers.map((header) => header.name),
-        blank_header_columns: map.blankColumns,
-        records,
-        record_count: records.length,
-        updated_at: data.valueRanges?.[2]?.values?.[0]?.[0] ?? "",
-        updated_at_cell: "AA2",
-        source_columns: "A:Z",
-        loading_mode: "single-batch-read"
-      });
-    }
 
     if (action === "read") {
       const startRow = Math.max(2, Math.floor(Number(body.start_row) || 2));
