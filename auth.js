@@ -907,6 +907,491 @@ document.addEventListener("click", (event) => {
   if (target.closest?.("#materialsRefresh")) loadMaterialsTable(true);
 });
 
+
+/* ============================================================
+   ESTOQUE GERAL · IMPORTAÇÃO LOCAL DO TEMP_GAT.JSON
+   O Python continua executando a MB52 no Edge dedicado.
+   O navegador GAT lê o JSON gerado na pasta Downloads.
+   ============================================================ */
+
+const STOCK_DB_NAME = "gat-stock-local-import-v1";
+const STOCK_FILTER_STORAGE_KEY = "gat.stock.filters.v1";
+let stockDirectoryHandle = null;
+let stockFolderReady = false;
+let stockCurrentHeaders = [];
+let stockCurrentRecords = [];
+let stockDataCache = null;
+let stockFilterState = readStockFilterState();
+
+function readStockFilterState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STOCK_FILTER_STORAGE_KEY) || "{}");
+    return {
+      global: String(saved.global || ""),
+      columns: saved.columns && typeof saved.columns === "object" ? saved.columns : {}
+    };
+  } catch {
+    return { global: "", columns: {} };
+  }
+}
+
+function saveStockFilterState() {
+  try {
+    localStorage.setItem(STOCK_FILTER_STORAGE_KEY, JSON.stringify(stockFilterState));
+  } catch {
+    // A tabela continua funcional sem a persistência dos filtros.
+  }
+}
+
+function openStockHandleDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(STOCK_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("handles")) db.createObjectStore("handles");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Não foi possível abrir o armazenamento local."));
+  });
+}
+
+async function getStockDirectoryHandle() {
+  const db = await openStockHandleDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction("handles", "readonly").objectStore("handles").get("downloads");
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Não foi possível recuperar a pasta Downloads."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function saveStockDirectoryHandle(handle) {
+  const db = await openStockHandleDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const request = db.transaction("handles", "readwrite").objectStore("handles").put(handle, "downloads");
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error || new Error("Não foi possível salvar a pasta Downloads."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function setStockStatus(message, type = "") {
+  const status = document.getElementById("stockStatus");
+  if (!status) return;
+  status.className = "materials-status" + (type ? " " + type : "");
+  status.textContent = message;
+  status.hidden = false;
+}
+
+function setStockFolderUi(ready, message = "") {
+  stockFolderReady = ready;
+  const setup = document.getElementById("stockSetup");
+  const setupText = document.getElementById("stockSetupText");
+  const consult = document.getElementById("stockConsult");
+  if (setup) setup.hidden = ready;
+  if (setupText && message) setupText.textContent = message;
+  if (consult) consult.disabled = !ready;
+}
+
+async function linkStockDownloads() {
+  const button = document.getElementById("stockLinkDownloads");
+  if (button) button.disabled = true;
+
+  try {
+    if (!window.showDirectoryPicker) {
+      throw new Error("Este navegador não oferece acesso persistente à pasta. Use Chrome ou Edge atualizados.");
+    }
+
+    if (!stockDirectoryHandle) {
+      stockDirectoryHandle = await window.showDirectoryPicker({
+        id: "gat-mb52-downloads",
+        mode: "read",
+        startIn: "downloads"
+      });
+      await saveStockDirectoryHandle(stockDirectoryHandle);
+    }
+
+    let permission = await stockDirectoryHandle.queryPermission({ mode: "read" });
+    if (permission !== "granted") {
+      permission = await stockDirectoryHandle.requestPermission({ mode: "read" });
+    }
+    if (permission !== "granted") {
+      throw new Error("O navegador não autorizou a leitura da pasta selecionada.");
+    }
+
+    setStockFolderUi(true);
+    setStockStatus("PASTA VINCULADA. O GAT PODERÁ IMPORTAR O TEMP AUTOMATICAMENTE.");
+    await loadStockJsonFromDownloads(true);
+  } catch (error) {
+    setStockFolderUi(false, "SELECIONE A PASTA DOWNLOADS E AUTORIZE A LEITURA UMA ÚNICA VEZ.");
+    setStockStatus(error.message || "Não foi possível vincular a pasta Downloads.", "error");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function initializeStockLocalImport() {
+  const consult = document.getElementById("stockConsult");
+  if (consult) consult.disabled = true;
+
+  try {
+    if (!window.showDirectoryPicker || !window.indexedDB) {
+      setStockFolderUi(false, "A IMPORTAÇÃO AUTOMÁTICA EXIGE CHROME OU EDGE ATUALIZADO.");
+      setStockStatus("RECURSO DE ACESSO À PASTA NÃO DISPONÍVEL NESTE NAVEGADOR.", "error");
+      return;
+    }
+
+    stockDirectoryHandle = await getStockDirectoryHandle();
+    if (!stockDirectoryHandle) {
+      setStockFolderUi(false, "VINCULE UMA VEZ A PASTA DOWNLOADS PARA IMPORTAR O TEMP AUTOMATICAMENTE.");
+      setStockStatus("CONFIGURAÇÃO INICIAL NECESSÁRIA: VINCULE A PASTA DOWNLOADS.");
+      return;
+    }
+
+    const permission = await stockDirectoryHandle.queryPermission({ mode: "read" });
+    if (permission !== "granted") {
+      setStockFolderUi(false, "AUTORIZE NOVAMENTE O ACESSO À PASTA DOWNLOADS.");
+      setStockStatus("O NAVEGADOR PRECISA DE AUTORIZAÇÃO PARA LER O TEMP.", "error");
+      return;
+    }
+
+    setStockFolderUi(true);
+    await loadStockJsonFromDownloads(true);
+  } catch (error) {
+    setStockFolderUi(false, "VINCULE A PASTA DOWNLOADS PARA HABILITAR A IMPORTAÇÃO.");
+    setStockStatus(error.message || "Não foi possível acessar a pasta Downloads.", "error");
+  }
+}
+
+async function readStockJsonFile() {
+  if (!stockDirectoryHandle) throw new Error("A pasta Downloads ainda não foi vinculada.");
+  const permission = await stockDirectoryHandle.queryPermission({ mode: "read" });
+  if (permission !== "granted") throw new Error("A autorização da pasta Downloads expirou. Vincule a pasta novamente.");
+
+  const fileHandle = await stockDirectoryHandle.getFileHandle("TEMP_GAT.json");
+  const file = await fileHandle.getFile();
+  return JSON.parse(await file.text());
+}
+
+function formatStockCell(header, value) {
+  if (value === null || value === undefined) return "";
+  if (normalizeMaterialsSearch(header) === "material") return String(value);
+  return typeof value === "number"
+    ? value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
+    : String(value);
+}
+
+function applyStockFilters() {
+  const table = document.getElementById("stockTable");
+  const count = document.getElementById("stockCount");
+  const searchInput = document.getElementById("stockGlobalSearchInput");
+  const clearButton = document.getElementById("stockGlobalSearchClear");
+  if (!table || !count) return;
+
+  const globalQuery = normalizeMaterialsSearch(searchInput?.value || stockFilterState.global);
+  const columnQueries = {};
+  stockCurrentHeaders.forEach(header => {
+    const key = normalizeMaterialsSearch(header);
+    columnQueries[key] = normalizeMaterialsSearch(stockFilterState.columns[key] || "");
+  });
+
+  const filtered = stockCurrentRecords.filter(record => {
+    if (globalQuery) {
+      const searchable = stockCurrentHeaders.map(header => normalizeMaterialsSearch(record[header])).join(" ");
+      if (!searchable.includes(globalQuery)) return false;
+    }
+    return stockCurrentHeaders.every(header => {
+      const query = columnQueries[normalizeMaterialsSearch(header)];
+      return !query || normalizeMaterialsSearch(record[header]).includes(query);
+    });
+  });
+
+  const tbody = table.tBodies[0];
+  if (!tbody) return;
+  tbody.replaceChildren();
+
+  const fragment = document.createDocumentFragment();
+  if (!filtered.length) {
+    const row = document.createElement("tr");
+    row.className = "materials-filter-empty";
+    const cell = document.createElement("td");
+    cell.colSpan = Math.max(stockCurrentHeaders.length, 1);
+    cell.textContent = stockCurrentRecords.length
+      ? "Nenhum registro corresponde aos filtros aplicados."
+      : "Nenhum registro encontrado.";
+    row.appendChild(cell);
+    fragment.appendChild(row);
+  } else {
+    filtered.forEach(record => {
+      const row = document.createElement("tr");
+      stockCurrentHeaders.forEach(header => {
+        const cell = document.createElement("td");
+        cell.textContent = formatStockCell(header, record[header]);
+        if (cell.textContent) cell.title = cell.textContent;
+        row.appendChild(cell);
+      });
+      fragment.appendChild(row);
+    });
+  }
+  tbody.appendChild(fragment);
+
+  const hasFilters = Boolean(globalQuery) || Object.values(columnQueries).some(Boolean);
+  count.textContent = hasFilters
+    ? filtered.length.toLocaleString("pt-BR") + " DE " + stockCurrentRecords.length.toLocaleString("pt-BR") + " REGISTROS"
+    : stockCurrentRecords.length.toLocaleString("pt-BR") + " REGISTROS";
+  if (clearButton) clearButton.hidden = !globalQuery;
+
+  table.querySelectorAll(".materials-column-filter-wrap").forEach(wrapper => {
+    const input = wrapper.querySelector(".stock-column-filter");
+    const clear = wrapper.querySelector(".stock-column-filter-clear");
+    if (input && clear) clear.hidden = !input.value;
+  });
+}
+
+function renderStockTable(headers, records) {
+  const scroll = document.getElementById("stockTableScroll");
+  const table = document.getElementById("stockTable");
+  const searchInput = document.getElementById("stockGlobalSearchInput");
+  const clearButton = document.getElementById("stockGlobalSearchClear");
+  if (!scroll || !table) return;
+
+  stockCurrentHeaders = headers.slice();
+  stockCurrentRecords = records.slice();
+  stockFilterState = readStockFilterState();
+  if (searchInput) searchInput.value = stockFilterState.global;
+  if (clearButton) clearButton.hidden = !stockFilterState.global;
+
+  table.replaceChildren();
+  table.style.removeProperty("table-layout");
+  table.style.removeProperty("width");
+  table.style.removeProperty("min-width");
+  delete table.dataset.columnWidthsLocked;
+
+  const thead = document.createElement("thead");
+  const headingRow = document.createElement("tr");
+  stockCurrentHeaders.forEach(name => {
+    const th = document.createElement("th");
+    th.textContent = name;
+    th.title = name;
+    headingRow.appendChild(th);
+  });
+  thead.appendChild(headingRow);
+
+  const filterRow = document.createElement("tr");
+  filterRow.className = "filter-row";
+  filterRow.id = "stockColumnFilterRow";
+  filterRow.hidden = true;
+  stockCurrentHeaders.forEach(name => {
+    const th = document.createElement("th");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "stock-column-filter";
+    input.autocomplete = "off";
+    input.placeholder = "Filtrar";
+    input.setAttribute("aria-label", "Filtrar coluna " + name);
+    input.dataset.headerKey = normalizeMaterialsSearch(name);
+    input.value = stockFilterState.columns[input.dataset.headerKey] || "";
+
+    const filterWrap = document.createElement("div");
+    filterWrap.className = "materials-column-filter-wrap";
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.className = "stock-column-filter-clear";
+    clearButton.textContent = "×";
+    clearButton.title = "Limpar filtro";
+    clearButton.setAttribute("aria-label", "Limpar filtro da coluna " + name);
+    clearButton.hidden = !input.value;
+    filterWrap.append(input, clearButton);
+    th.appendChild(filterWrap);
+    filterRow.appendChild(th);
+  });
+  thead.appendChild(filterRow);
+  table.appendChild(thead);
+  table.appendChild(document.createElement("tbody"));
+
+  scroll.hidden = false;
+  applyStockFilters();
+}
+
+async function loadStockJsonFromDownloads(silent = false) {
+  try {
+    const payload = await readStockJsonFile();
+    if (payload.status === "error") {
+      throw new Error(payload.message || "O fluxo MB52 retornou um erro.");
+    }
+    if (payload.status !== "success" || !Array.isArray(payload.headers) || !Array.isArray(payload.records)) {
+      throw new Error("O arquivo TEMP_GAT.json não contém dados válidos.");
+    }
+    stockDataCache = payload;
+    renderStockTable(payload.headers, payload.records);
+    const when = payload.generated_at ? new Date(payload.generated_at).toLocaleString("pt-BR") : "";
+    setStockStatus(
+      "IMPORTAÇÃO CONCLUÍDA: " + Number(payload.row_count ?? payload.records.length).toLocaleString("pt-BR") +
+      " REGISTROS" + (when ? " · " + when : ""),
+      "success"
+    );
+    return payload;
+  } catch (error) {
+    if (!silent || error.name !== "NotFoundError") {
+      if (error.name === "NotFoundError") {
+        setStockStatus("AINDA NÃO EXISTE TEMP_GAT.JSON NA PASTA DOWNLOADS. CLIQUE EM CONSULTAR.", "");
+      } else {
+        setStockStatus(error.message || "Não foi possível importar os dados da MB52.", "error");
+      }
+    }
+    return null;
+  }
+}
+
+function launchStockPython(runId) {
+  const link = document.createElement("a");
+  link.href = "gatmb52://run?request=" + encodeURIComponent(runId);
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function waitStock(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runStockConsult() {
+  const button = document.getElementById("stockConsult");
+  if (!stockFolderReady || !stockDirectoryHandle) {
+    setStockFolderUi(false, "VINCULE A PASTA DOWNLOADS ANTES DA PRIMEIRA CONSULTA.");
+    setStockStatus("CONFIGURAÇÃO INICIAL NECESSÁRIA: VINCULE A PASTA DOWNLOADS.");
+    return;
+  }
+  if (button?.disabled) return;
+
+  const runId = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const iniciadoEm = Date.now();
+
+  // A chamada do protocolo acontece antes de qualquer await, dentro do clique real.
+  if (button) button.disabled = true;
+  setStockStatus("EXECUTANDO MB52 NO EDGE DEDICADO. AGUARDANDO O ARQUIVO TEMP...");
+  try {
+    launchStockPython(runId);
+  } catch (error) {
+    if (button) button.disabled = false;
+    setStockStatus("NÃO FOI POSSÍVEL ACIONAR O EXECUTOR LOCAL: " + (error.message || error), "error");
+    return;
+  }
+
+  try {
+    const limite = Date.now() + 300000;
+    while (Date.now() < limite) {
+      try {
+        const payload = await readStockJsonFile();
+        if (payload.run_id === runId && payload.status === "error") {
+          throw new Error(payload.message || "O fluxo MB52 retornou um erro.");
+        }
+        if (payload.run_id === runId && payload.status === "success") {
+          stockDataCache = payload;
+          renderStockTable(payload.headers || [], payload.records || []);
+          const when = payload.generated_at ? new Date(payload.generated_at).toLocaleString("pt-BR") : "";
+          setStockStatus(
+            "IMPORTAÇÃO CONCLUÍDA: " + Number(payload.row_count ?? payload.records?.length ?? 0).toLocaleString("pt-BR") +
+            " REGISTROS" + (when ? " · " + when : ""),
+            "success"
+          );
+          return;
+        }
+      } catch (error) {
+        if (error.name !== "NotFoundError" && !String(error.message || "").includes("JSON")) {
+          if (Date.now() - iniciadoEm > 5000) {
+            throw error;
+          }
+        }
+      }
+      await waitStock(1000);
+    }
+    throw new Error("Tempo limite excedido. Verifique se o Edge concluiu a consulta e consulte o log mb52.log.");
+  } catch (error) {
+    setStockStatus(error.message || "Falha ao executar/importar a MB52.", "error");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+document.addEventListener("gat:open-stock", () => {
+  initializeStockLocalImport();
+});
+
+document.addEventListener("click", event => {
+  if (event.target.closest?.("#stockLinkDownloads")) {
+    linkStockDownloads();
+    return;
+  }
+  if (event.target.closest?.("#stockFilterToggle")) {
+    const row = document.getElementById("stockColumnFilterRow");
+    const button = document.getElementById("stockFilterToggle");
+    if (row && button) {
+      row.hidden = !row.hidden;
+      button.setAttribute("aria-expanded", row.hidden ? "false" : "true");
+      button.title = row.hidden ? "Exibir filtros" : "Ocultar filtros";
+      button.setAttribute("aria-label", row.hidden ? "Exibir filtros" : "Ocultar filtros");
+    }
+    return;
+  }
+  const stockClear = event.target.closest?.(".stock-column-filter-clear");
+  if (stockClear) {
+    const wrapper = stockClear.closest(".materials-column-filter-wrap");
+    const input = wrapper?.querySelector(".stock-column-filter");
+    if (input) {
+      input.value = "";
+      stockFilterState.columns[input.dataset.headerKey] = "";
+      saveStockFilterState();
+      applyStockFilters();
+      input.focus();
+    }
+    return;
+  }
+  if (event.target.closest?.("#stockGlobalSearchClear")) {
+    const input = document.getElementById("stockGlobalSearchInput");
+    if (input) {
+      input.value = "";
+      stockFilterState.global = "";
+      saveStockFilterState();
+      applyStockFilters();
+      input.focus();
+    }
+    return;
+  }
+  if (event.target.closest?.("#stockRefresh")) {
+    loadStockJsonFromDownloads(false);
+    return;
+  }
+  if (event.target.closest?.("#stockConsult")) {
+    runStockConsult();
+  }
+});
+
+document.addEventListener("input", event => {
+  const target = event.target;
+  if (target.id === "stockGlobalSearchInput") {
+    stockFilterState.global = target.value;
+    saveStockFilterState();
+    applyStockFilters();
+    return;
+  }
+  if (target.classList?.contains("stock-column-filter")) {
+    stockFilterState.columns[target.dataset.headerKey] = target.value;
+    saveStockFilterState();
+    applyStockFilters();
+  }
+});
+
+
 async function notifyUserApproval(userId, status) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session || !session.access_token) throw new Error("Sua sessão administrativa expirou.");
