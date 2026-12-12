@@ -490,6 +490,10 @@ function renderStockTable(headers,records){
   const scroll=document.getElementById("stockTableScroll"),table=document.getElementById("stockTable");
   if(!scroll||!table)return;
   stockCurrentHeaders=headers.slice();stockCurrentRecords=records.slice();stockFilterState=readStockFilterState();
+  const globalSearch=document.getElementById("stockGlobalSearchInput");
+  const globalClear=document.getElementById("stockGlobalSearchClear");
+  if(globalSearch)globalSearch.value=stockFilterState.global;
+  if(globalClear)globalClear.hidden=!stockFilterState.global;
   table.replaceChildren();table.style.removeProperty("table-layout");table.style.removeProperty("width");delete table.dataset.columnWidthsLocked;
   const thead=document.createElement("thead"),headerRow=document.createElement("tr");
   headers.forEach(name=>{const th=document.createElement("th");th.textContent=name;th.title=name;headerRow.appendChild(th)});
@@ -556,7 +560,7 @@ document.addEventListener("click",event=>{
   const clear=event.target.closest(".stock-column-filter-clear");
   if(clear){const input=clear.parentElement?.querySelector(".stock-column-filter");if(input){input.value="";stockFilterState.columns[input.dataset.headerKey]="";saveStockFilterState();applyStockFilters()}return}
   const toggle=event.target.closest("#stockFilterToggle");
-  if(toggle){const row=document.querySelector("#stockTable thead .filter-row");if(row){row.hidden=!row.hidden;toggle.setAttribute("aria-expanded",row.hidden?"false":"true")}return}
+  if(toggle){const row=document.querySelector("#stockTable thead .filter-row");if(row){if(row.hidden)lockMaterialsColumnWidths(document.getElementById("stockTable"));row.hidden=!row.hidden;toggle.setAttribute("aria-expanded",row.hidden?"false":"true");toggle.title=row.hidden?"Exibir filtros":"Ocultar filtros";toggle.setAttribute("aria-label",toggle.title)}return}
   if(event.target.closest("#stockRefresh")){loadStockGeneral(true);return}
   if(event.target.closest("#stockGlobalSearchClear")){const input=document.getElementById("stockGlobalSearchInput");if(input)input.value="";stockFilterState.global="";saveStockFilterState();applyStockFilters()}
 });
