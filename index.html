@@ -487,24 +487,35 @@
   .materials-table-scroll{height:calc(100vh - 190px)}
   @media(max-width:760px){.materials-table-scroll{height:62vh;min-height:220px;max-height:62vh}}
 
-  /* ESTOQUE GERAL: rolagem horizontal própria para todas as colunas */
+  /* ESTOQUE GERAL: container limitado à largura disponível, tabela mantém a largura real das colunas */
+  .stock-panel{display:flex;flex-direction:column;width:100%;min-width:0;max-width:100%;overflow:hidden}
   .stock-panel .materials-table-scroll{
-    display:block;
-    width:100%;
-    max-width:100%;
-    overflow-x:scroll;
+    display:block!important;
+    position:relative;
+    flex:0 1 auto;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box;
+    overflow-x:scroll!important;
     overflow-y:auto;
-    scrollbar-width:auto;
-    scrollbar-color:#91a4bd #e9eef5;
+    scrollbar-width:thin;
+    scrollbar-color:#7187a5 #e4eaf2;
+    overscroll-behavior-x:contain;
   }
   .stock-panel .materials-table{
-    width:max-content;
-    min-width:100%;
+    display:table;
+    width:max-content!important;
+    min-width:max-content!important;
+    max-width:none!important;
+    table-layout:auto;
   }
-  .stock-panel .materials-table-scroll::-webkit-scrollbar{height:13px;width:11px}
-  .stock-panel .materials-table-scroll::-webkit-scrollbar-track{background:#e9eef5;border-radius:8px}
-  .stock-panel .materials-table-scroll::-webkit-scrollbar-thumb{background:#91a4bd;border:3px solid #e9eef5;border-radius:8px}
-  .stock-panel .materials-table-scroll::-webkit-scrollbar-thumb:hover{background:#647c9b}
+  .stock-panel .materials-table th,
+  .stock-panel .materials-table td{white-space:nowrap}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar{height:16px;width:11px}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar-track{background:#e4eaf2;border-radius:8px}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar-thumb{background:#7187a5;border:3px solid #e4eaf2;border-radius:8px;min-width:36px}
+  .stock-panel .materials-table-scroll::-webkit-scrollbar-thumb:hover{background:#526985}
 
   /* Busca geral e filtros persistentes de MATERIAIS */
   .mega.is-materials .mega-head{align-items:center;gap:18px}
