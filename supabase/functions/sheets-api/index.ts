@@ -262,12 +262,15 @@ Deno.serve(async (request: Request) => {
     });
     const { data: profile, error: profileError } = await adminClient
       .from("profiles")
-      .select("role, approval_status")
+      .select("role, approval_status, is_blocked")
       .eq("id", userData.user.id)
       .maybeSingle();
 
     if (profileError || !profile || profile.approval_status !== "approved") {
       return reply({ message: "Usuário não aprovado ou perfil indisponível." }, 403);
+    }
+    if (profile.is_blocked) {
+      return reply({ message: "Acesso bloqueado pelo administrador do GAT." }, 403);
     }
 
     const body = await request.json();
