@@ -534,15 +534,28 @@ async function loadStockGeneral(force=false){
   if(!status||!scroll)return;
   if(!force&&stockDataCache&&Date.now()-stockCacheAt<STOCK_CACHE_TTL){
     renderStockTable(stockDataCache.headers,stockDataCache.records);
-    if(updated)updated.textContent=stockDataCache.updatedAt?"SALDO ATUALIZADO EM: "+stockDataCache.updatedAt:"DATA DE ATUALIZAÇÃO NÃO INFORMADA";
+    if(updated)updated.textContent=stockDataCache.updatedAt?"ATUALIZADO EM: "+stockDataCache.updatedAt:"ATUALIZAÇÃO NÃO INFORMADA";
     status.hidden=true;return;
   }
-  status.className="materials-status";status.textContent="CARREGANDO ESTOQUE GERAL...";status.hidden=false;scroll.hidden=true;
+  status.className="materials-status";status.textContent=force?"ATUALIZANDO ESTOQUE...":"CARREGANDO ESTOQUE GERAL...";status.hidden=false;
+  const table=document.getElementById("stockTable");
+  const hasRenderedRows=Boolean(table?.querySelector("tbody tr"));
+  if(!hasRenderedRows){
+    scroll.hidden=false;
+    if(table){
+      table.replaceChildren();
+      const tbody=document.createElement("tbody"),row=document.createElement("tr"),cell=document.createElement("td");
+      cell.colSpan=8;cell.className="stock-loading-cell";cell.textContent="CARREGANDO DADOS DO ESTOQUE...";
+      row.appendChild(cell);tbody.appendChild(row);table.appendChild(tbody);
+    }
+  }else{
+    scroll.hidden=false;
+  }
   if(refresh)refresh.disabled=true;
   try{
     const data=await prefetchStockGeneral(force);if(sequence!==stockLoadSequence)return;
     renderStockTable(data.headers,data.records);
-    if(updated)updated.textContent=data.updatedAt?"SALDO ATUALIZADO EM: "+data.updatedAt:"DATA DE ATUALIZAÇÃO NÃO INFORMADA";
+    if(updated)updated.textContent=data.updatedAt?"ATUALIZADO EM: "+data.updatedAt:"ATUALIZAÇÃO NÃO INFORMADA";
     status.hidden=true;
   }catch(error){
     if(sequence!==stockLoadSequence)return;
