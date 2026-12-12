@@ -1180,10 +1180,15 @@ function renderAdminUsers() {
         '<button type="button" class="reject-user" data-admin-action="status" data-user-id="' + escapeHtml(user.id) + '" data-status="rejected">RECUSAR</button>';
     } else if (user.approval_status === "approved" && !isAdmin) {
       if (user.is_blocked) {
-        actions = '<button type="button" class="unblock-user" data-admin-action="block" data-user-id="' + escapeHtml(user.id) + '" data-blocked="false">DESBLOQUEAR</button>';
+        actions =
+          '<button type="button" class="unblock-user" data-admin-action="block" data-user-id="' + escapeHtml(user.id) + '" data-blocked="false">DESBLOQUEAR</button>';
       } else {
-        actions = '<button type="button" class="block-user" data-admin-action="block" data-user-id="' + escapeHtml(user.id) + '" data-blocked="true">BLOQUEAR</button>';
+        actions =
+          '<button type="button" class="block-user" data-admin-action="block" data-user-id="' + escapeHtml(user.id) + '" data-blocked="true">BLOQUEAR</button>';
       }
+      actions += '<button type="button" class="reject-user" data-admin-action="status" data-user-id="' + escapeHtml(user.id) + '" data-status="rejected">REVOGAR ACESSO</button>';
+    } else if (user.approval_status === "rejected" && !isAdmin) {
+      actions = '<button type="button" class="approve-user" data-admin-action="status" data-user-id="' + escapeHtml(user.id) + '" data-status="approved">REAPROVAR</button>';
     }
 
     return '<article class="pending-user">' +
@@ -1225,10 +1230,16 @@ adminList.addEventListener("click", async (event) => {
   const label = user?.username || user?.email || "este usuário";
 
   let confirmation = "";
+  const isRevokingApprovedAccess = actionType === "status" &&
+    status === "rejected" && user?.approval_status === "approved";
   if (actionType === "status") {
-    confirmation = status === "approved"
-      ? "Confirma a aprovação do cadastro de " + label + "?"
-      : "Confirma a recusa da solicitação de " + label + "?";
+    if (isRevokingApprovedAccess) {
+      confirmation = "Confirma a revogação do acesso de " + label + "? O usuário perderá a aprovação.";
+    } else {
+      confirmation = status === "approved"
+        ? "Confirma a aprovação ou reaprovação do acesso de " + label + "?"
+        : "Confirma a recusa da solicitação de " + label + "?";
+    }
   } else {
     confirmation = blocked
       ? "Confirma o bloqueio de " + label + "? O acesso ao GAT será suspenso."
@@ -1245,8 +1256,8 @@ adminList.addEventListener("click", async (event) => {
       try {
         await notifyUserApproval(userId, status);
         setMessage(adminMessage, status === "approved"
-          ? "Cadastro aprovado e e-mail enviado."
-          : "Solicitação recusada e e-mail enviado.", "success");
+          ? "Acesso aprovado/reativado e e-mail enviado."
+          : (isRevokingApprovedAccess ? "Acesso revogado e e-mail enviado." : "Solicitação recusada e e-mail enviado."), "success");
       } catch (notificationError) {
         setMessage(
           adminMessage,
